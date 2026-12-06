@@ -332,3 +332,22 @@ html.is-web .web-only{display:flex!important}
 .assist-launch img{width:96px;height:96px;border-radius:24px;box-shadow:0 16px 40px -14px rgba(230,0,18,.7)}
 .assist-launch h3{margin:6px 0 0;font-size:22px}
 .assist-launch p{margin:0 0 8px;color:var(--muted)}
+/* صفحة التثبيت */
+.install-hero{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.install-hero img{width:72px;height:72px;border-radius:18px;box-shadow:0 12px 30px -12px rgba(230,0,18,.7)}
+.install-hero>div{flex:1;min-width:200px;display:flex;flex-direction:column}
+.install-hero b{font-size:18px}
+.install-hero small{color:var(--muted)}
+.install-tabs{margin:4px 0 14px}
+.install-tabs .chip{font-size:15px;padding:8px 18px}
+.install-guide{display:none}
+.install-guide.on{display:block}
+.guide-card h3{margin:0 0 10px;font-size:18px}
+.steps{counter-reset:st;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+.steps li{counter-increment:st;position:relative;padding:10px 14px 10px 14px;padding-inline-start:52px;border:1px solid var(--line);border-radius:12px;background:var(--input);line-height:1.8}
+.steps li::before{content:counter(st);position:absolute;inset-inline-start:12px;top:10px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--red-deep),var(--red-2))}
+.kbd{display:inline-block;padding:0 8px;border-radius:6px;border:1px solid var(--line);background:var(--hover);font-weight:700}
+.other-devices{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-color:rgba(230,0,18,.35)}
+.other-devices>div{flex:1;min-width:200px;display:flex;flex-direction:column}
+.other-devices small{color:var(--muted)}
+html.is-standalone .install-hero{display:none}

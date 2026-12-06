@@ -1,0 +1,19 @@
+{
+  "name": "ابرا جامعي — مساعدك الأكاديمي",
+  "short_name": "ابرا جامعي",
+  "description": "تحليل الملفات، التلخيص، الترجمة، التقارير والبحوث للطلاب الجامعيين",
+  "lang": "ar",
+  "dir": "rtl",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0a0c",
+  "theme_color": "#0a0a0c",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

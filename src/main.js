@@ -666,3 +666,43 @@ $('#sitesGrid').addEventListener('click', async (e) => {
   }
   openInApp(site.url);
 });
+
+// ============ تثبيت نسخة الويب على الشاشة الرئيسية ============
+if (!isElectron && !isNative) {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (standalone) document.documentElement.classList.add('is-standalone');
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  let deferred = null;
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/i.test(ua);
+  const tab = isIOS ? 'iphone' : isAndroid ? 'android' : 'pc';
+  const showTab = (v) => {
+    $$('#installTabs .chip').forEach((c) => c.classList.toggle('on', c.dataset.v === v));
+    $$('.install-guide').forEach((g) => g.classList.toggle('on', g.dataset.g === v));
+  };
+  showTab(tab);
+  $('#installTabs').addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c) showTab(c.dataset.v); });
+  const setState = (t, h) => { $('#installState').textContent = t; $('#installHint').textContent = h; };
+  if (isIOS) setState('التثبيت من Safari', 'بالآيفون اضغط زر المشاركة ⬆︎ ثم «إضافة إلى الشاشة الرئيسية» — الشرح بالتفصيل بالأسفل');
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); deferred = e;
+    setState('جاهز للتثبيت ✔', 'اضغط «تثبيت الآن» وبعدها «تثبيت» بالنافذة اللي تطلع');
+  });
+  window.addEventListener('appinstalled', () => {
+    deferred = null;
+    setState('تم التثبيت ✔', 'تلكه أيقونة «ابرا جامعي» على الشاشة الرئيسية');
+    toast('تم تثبيت ابرا جامعي ✔', 'ok');
+  });
+  $('#installBtn').onclick = async () => {
+    if (deferred) {
+      deferred.prompt();
+      const r = await deferred.userChoice.catch(() => null);
+      if (r?.outcome === 'accepted') toast('جاري التثبيت...', 'ok');
+      deferred = null;
+      return;
+    }
+    toast(isIOS ? 'اتبع الخطوات بالأسفل من زر المشاركة ⬆︎ بـ Safari' : 'اتبع الخطوات بالأسفل حسب متصفحك');
+    document.querySelector('.install-guide.on')?.scrollIntoView({ behavior: 'smooth' });
+  };
+}

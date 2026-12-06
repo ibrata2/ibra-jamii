@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0c">
 <title>ابرا جامعي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="icon" href="img/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ابرا جامعي">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/doc.css">
 </head>
@@ -33,7 +40,7 @@
       <button class="nav-btn" data-page="settings"><i data-icon="gear"></i><span>الإعدادات</span></button>
       <button class="nav-btn" data-page="about"><i data-icon="info"></i><span>حول</span></button>
     </nav>
-    <a class="web-only btn primary dl-app" href="https://ibraprogram.netlify.app/" target="_blank" rel="noopener"><i data-icon="download"></i>حمّل التطبيق</a>
+    <button class="web-only btn primary dl-app" data-page="install"><i data-icon="download"></i>ثبّت التطبيق على جهازك</button>
     <div class="sidebar-foot">
       <button class="theme-toggle" id="themeToggle" title="تبديل المظهر"><i data-icon="moon"></i><span id="themeLabel">المظهر</span></button>
     </div>
@@ -317,6 +324,87 @@
       <div id="sitesGrid"></div>
     </section>
 
+    <!-- ===== تثبيت التطبيق (نسخة الويب) ===== -->
+    <section class="page" id="page-install">
+      <header class="page-head">
+        <div>
+          <h1>ثبّت ابرا جامعي على جهازك</h1>
+          <p>خلي التطبيق أيقونة على الشاشة الرئيسية ويفتح مثل أي تطبيق — بدون متجر وبدون تحميل ملفات</p>
+        </div>
+      </header>
+
+      <div class="card install-hero">
+        <img src="img/logo.png" alt="">
+        <div>
+          <b id="installState">التثبيت بضغطة وحدة</b>
+          <small id="installHint">إذا ظهر الزر يشتغل مباشرة، وإذا ما ظهر اتبع الشرح حسب جهازك بالأسفل</small>
+        </div>
+        <button class="btn primary lg" id="installBtn"><i data-icon="download"></i>تثبيت الآن</button>
+      </div>
+
+      <div class="chips install-tabs" id="installTabs">
+        <button class="chip" data-v="android">أندرويد</button>
+        <button class="chip" data-v="iphone">آيفون وآيباد</button>
+        <button class="chip" data-v="pc">ويندوز وماك</button>
+      </div>
+
+      <div class="install-guide" data-g="android">
+        <div class="card guide-card">
+          <h3>أندرويد — متصفح Chrome (الأفضل)</h3>
+          <ol class="steps">
+            <li><b>افتح الرابط بمتصفح Chrome</b> — إذا فتحته من تيليكرام أو انستغرام أو فيسبوك، اضغط على النقاط الثلاث ⋮ واختر «فتح في Chrome» أو «فتح في المتصفح».</li>
+            <li><b>اضغط زر «تثبيت الآن»</b> بالأعلى — تطلع نافذة صغيرة، اضغط <b>«تثبيت»</b> أو <b>«Install»</b>.</li>
+            <li>إذا ما طلعت النافذة: اضغط على <b>النقاط الثلاث ⋮</b> بالزاوية العليا من Chrome.</li>
+            <li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b> (Install app / Add to Home screen).</li>
+            <li>اضغط <b>«تثبيت»</b> ثم <b>«إضافة»</b> — إذا سألك مكان الأيقونة اختر «إضافة تلقائياً».</li>
+            <li>ارجع للشاشة الرئيسية — راح تلكه أيقونة <b>«ابرا جامعي»</b> الحمراء، افتحه منها ويفتح بشاشة كاملة مثل التطبيقات.</li>
+          </ol>
+        </div>
+        <div class="card guide-card">
+          <h3>أندرويد — متصفح سامسونج (Samsung Internet)</h3>
+          <ol class="steps">
+            <li>اضغط على <b>القائمة ☰</b> (الخطوط الثلاث) بأسفل الشاشة.</li>
+            <li>اختر <b>«إضافة الصفحة إلى»</b> ثم <b>«الشاشة الرئيسية»</b>.</li>
+            <li>اضغط <b>«إضافة»</b> — وتطلع الأيقونة على الشاشة الرئيسية.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="install-guide" data-g="iphone">
+        <div class="card guide-card">
+          <h3>آيفون وآيباد — متصفح Safari</h3>
+          <p class="muted small">بالآيفون التثبيت يكون من Safari. إذا فتحت الرابط من تيليكرام أو انستغرام، اضغط على النقاط أو أيقونة البوصلة واختر «فتح في Safari».</p>
+          <ol class="steps">
+            <li><b>افتح الرابط بـ Safari</b> (أيقونة البوصلة الزرقاء).</li>
+            <li>اضغط زر <b>المشاركة</b> <span class="kbd">⬆︎</span> — المربع اللي بيه سهم لفوك — يكون بأسفل الشاشة بالآيفون، وبأعلاها بالآيباد.</li>
+            <li>انزل بالقائمة لتحت واختر <b>«إضافة إلى الشاشة الرئيسية»</b> (Add to Home Screen) <span class="kbd">＋</span>.</li>
+            <li>إذا ما لكيته: اضغط <b>«تعديل الإجراءات»</b> بآخر القائمة وفعّل «إضافة إلى الشاشة الرئيسية».</li>
+            <li>تأكد إن خيار <b>«فتح كتطبيق ويب»</b> مفعّل (إذا ظهر)، واترك الاسم «ابرا جامعي».</li>
+            <li>اضغط <b>«إضافة»</b> بالزاوية العليا — وتطلع الأيقونة على الشاشة الرئيسية، افتحه منها ويشتغل بشاشة كاملة.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="install-guide" data-g="pc">
+        <div class="card guide-card">
+          <h3>ويندوز وماك — Chrome أو Edge</h3>
+          <ol class="steps">
+            <li>اضغط زر <b>«تثبيت الآن»</b> بالأعلى، أو أيقونة <b>التثبيت ⊕</b> بآخر شريط العنوان.</li>
+            <li>اضغط <b>«تثبيت»</b> — يتثبت كبرنامج وتطلع أيقونته بسطح المكتب وقائمة ابدأ.</li>
+            <li>بـ Edge: النقاط الثلاث … ← <b>«التطبيقات»</b> ← <b>«تثبيت هذا الموقع كتطبيق»</b>.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="card other-devices">
+        <div>
+          <b>تريد نسخة التطبيق الكاملة؟</b>
+          <small>برنامج ويندوز (exe) وتطبيق أندرويد (apk) وآيفون — مع ميزات إضافية مثل الحفظ بمجلد الجهاز</small>
+        </div>
+        <a class="btn primary" href="https://ibraprogram.netlify.app/app/ibra-jamii" target="_blank" rel="noopener"><i data-icon="download"></i>تحميل التطبيق لباقي الأجهزة</a>
+      </div>
+    </section>
+
     <!-- ===== الإعدادات ===== -->
     <section class="page" id="page-settings">
       <header class="page-head">
@@ -427,6 +515,7 @@
   <div class="sheet-panel">
     <button data-page="library"><i data-icon="archive"></i>المستودع</button>
     <button data-page="sites"><i data-icon="bulb"></i>مواقع ذكاء مجانية</button>
+    <button class="web-only" data-page="install"><i data-icon="download"></i>ثبّت التطبيق على الشاشة الرئيسية</button>
     <button data-page="settings"><i data-icon="gear"></i>الإعدادات</button>
     <button data-page="about"><i data-icon="info"></i>حول</button>
     <button id="themeToggle2"><i data-icon="moon"></i><span id="themeLabel2">تبديل المظهر</span></button>
