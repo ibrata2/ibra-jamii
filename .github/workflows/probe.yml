@@ -1,0 +1,15 @@
+name: probe
+on: { push: { branches: [probe] } }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::notice::MODELS $(curl -s -m 30 https://text.pollinations.ai/models | head -c 900 | tr '\n' ' ')"
+          H=$(curl -s -m 30 -i -X OPTIONS https://text.pollinations.ai/openai -H 'Origin: https://ibraprogram.netlify.app' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: content-type' | grep -i 'access-control\|HTTP/' | tr '\r\n' '  ')
+          echo "::notice::CORS $H"
+          R=$(curl -s -m 90 -X POST https://text.pollinations.ai/openai -H 'Content-Type: application/json' -d '{"model":"openai","messages":[{"role":"user","content":"قل مرحبا بكلمتين"}],"stream":true}' | head -c 700 | tr '\n' ' ')
+          echo "::notice::STREAM $R"
+          sleep 35
+          R2=$(curl -s -m 90 -X POST https://text.pollinations.ai/openai -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"hi"}]}' | head -c 500 | tr '\n' ' ')
+          echo "::notice::NOMODEL $R2"
