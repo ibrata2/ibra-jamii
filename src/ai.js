@@ -101,7 +101,7 @@ async function geminiGenerate(cfg, opts) {
   for (const p of opts.parts) parts.push(typeof p === 'string' ? { text: p } : { inlineData: { mimeType: p.mimeType, data: p.data } });
   const contents = [{ role: 'user', parts }];
   let all = '', sources = [];
-  for (let round = 0; round < 3; round++) {
+  for (let round = 0; round < 5; round++) {
     let r;
     try {
       r = await geminiOnce(cfg, { ...opts, contents });
@@ -115,7 +115,10 @@ async function geminiGenerate(cfg, opts) {
       throw e;
     }
     all += r.text; sources = sources.concat(r.sources);
-    if (r.finish !== 'length' || opts.signal?.aborted) break;
+    // يكمل تلقائياً إذا وصل الحد أو انقطع البث قبل النهاية
+    const cut = r.finish === 'length' || (!r.finish && r.text.length > 200);
+    if (!cut || opts.signal?.aborted) break;
+    opts.onContinue?.();
     contents.push({ role: 'model', parts: [{ text: r.text }] });
     contents.push({ role: 'user', parts: [{ text: 'أكمل الكتابة من حيث توقفت بالضبط دون تكرار أي شيء سبق كتابته ودون أي مقدمة.' }] });
   }
@@ -158,7 +161,9 @@ async function openaiGenerate(cfg, opts) {
       if (ch?.finish_reason) finish = ch.finish_reason;
     }
     all += text;
-    if (finish !== 'length' || opts.signal?.aborted) break;
+    const cut = finish === 'length' || (!finish && text.length > 200);
+    if (!cut || opts.signal?.aborted) break;
+    opts.onContinue?.();
     messages.push({ role: 'assistant', content: text });
     messages.push({ role: 'user', content: 'أكمل الكتابة من حيث توقفت بالضبط دون تكرار ودون مقدمة.' });
   }
@@ -210,7 +215,7 @@ async function freeGenerate(cfg, opts) {
   if (opts.system) messages.push({ role: 'system', content: opts.system });
   messages.push({ role: 'user', content: opts.parts.join('\n\n') });
   let all = '';
-  for (let round = 0, tries = 0; round < 4 && tries < 8; tries++) {
+  for (let round = 0, tries = 0; round < 8 && tries < 14; tries++) {
     // الحد المجاني: طلب واحد كل 30 ثانية تقريباً
     const wait = lastFree + 31000 - Date.now();
     if (wait > 0) { opts.onWait?.(Math.ceil(wait / 1000)); await sleep(wait, opts.signal); }
@@ -238,7 +243,9 @@ async function freeGenerate(cfg, opts) {
     }
     lastFree = Date.now();
     all += text; round++;
-    if (finish !== 'length' || opts.signal?.aborted || !text) break;
+    // المحرك المجاني أحياناً يقطع النص الطويل — نكمل تلقائياً
+    if (finish === 'stop' || opts.signal?.aborted || !text) break;
+    opts.onContinue?.();
     messages.push({ role: 'assistant', content: text });
     messages.push({ role: 'user', content: 'أكمل الكتابة من حيث توقفت بالضبط دون تكرار ودون مقدمة.' });
   }

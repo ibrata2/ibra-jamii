@@ -351,3 +351,4 @@ html.is-web .web-only{display:flex!important}
 .other-devices>div{flex:1;min-width:200px;display:flex;flex-direction:column}
 .other-devices small{color:var(--muted)}
 html.is-standalone .install-hero{display:none}
+.live-st{margin-top:14px;padding:10px 14px;border-radius:12px;background:rgba(230,0,18,.08);border:1px dashed rgba(230,0,18,.4);font-family:Cairo,sans-serif;font-size:14px;font-weight:600;color:var(--gold-ink)}

@@ -10,7 +10,7 @@ import { SITES, sitePrompt } from './sites.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ============ تنبيهات ============
@@ -101,6 +101,7 @@ function resultCard(host, { title, replace = true }) {
       <button class="btn primary r-copy2"><i data-icon="copy"></i>نسخ النص</button>
       <button class="btn ghost r-word"><i data-icon="word"></i>تحميل Word</button>
       <button class="btn ghost r-pdf"><i data-icon="pdf"></i>تحميل PDF</button>
+      <button class="btn ghost r-cont" title="إذا توقف النص قبل النهاية"><i data-icon="refresh"></i>إكمال النص</button>
     </div>`;
   el.querySelector('.rt-text').textContent = title;
   host.prepend(el);
@@ -139,10 +140,45 @@ function resultCard(host, { title, replace = true }) {
   };
   el.querySelector('.r-word').onclick = () => quickDl('docx');
   el.querySelector('.r-pdf').onclick = () => quickDl('pdf');
+  // إكمال نص توقف قبل نهايته
+  el.querySelector('.r-cont').onclick = async (ev) => {
+    if (!item) return;
+    const btn = ev.currentTarget; btn.disabled = true;
+    const st = (t) => { let s2 = el.querySelector('.live-st'); if (!s2) { s2 = document.createElement('div'); s2.className = 'live-st'; el.querySelector('.result-body').appendChild(s2); } s2.textContent = t; s2.hidden = !t; };
+    st('⏳ جاري إكمال النص...');
+    let add = '\n\n';
+    try {
+      const tail = item.md.slice(-6000);
+      const r = await generate({
+        system: SYSTEM,
+        parts: ['النص التالي توقف قبل أن يكتمل. أكمله من النقطة التي توقف عندها بالضبط، بنفس اللغة والأسلوب والتنسيق (Markdown)، ولا تكرر أي شيء مكتوب، ولا تكتب أي مقدمة. إذا كان النص مكتملاً فعلاً اكتب فقط: [مكتمل]\n\n---\n' + tail],
+        maxTokens: 16000,
+        onDelta: (d) => { add += d; docEl.innerHTML = docBodyHtml({ ...item, md: item.md + add }); },
+        onWait: (n) => st(`⏳ المحرك المجاني: يكمل بعد ${n} ثانية...`),
+      });
+      const extra = r.text.trim();
+      if (!extra || extra.includes('[مكتمل]')) { toast('النص مكتمل ✔', 'ok'); docEl.innerHTML = docBodyHtml(item); }
+      else {
+        item.md = item.md.trimEnd() + '\n\n' + extra;
+        item.title = item.title.replace(' (غير مكتمل)', '');
+        await putItem(item);
+        md = item.md;
+        docEl.innerHTML = docBodyHtml(item);
+        toast('تم إكمال النص ✔', 'ok');
+      }
+    } catch (err) { toast(err.message, 'err'); docEl.innerHTML = docBodyHtml(item); }
+    st(''); btn.disabled = false;
+  };
 
   return {
     signal: ctrl.signal,
-    status(t) { const l = el.querySelector('.ld-text'); if (l) l.textContent = t; },
+    status(t) {
+      const l = el.querySelector('.ld-text');
+      if (l && !md) { l.textContent = t; return; }
+      let st = el.querySelector('.live-st');
+      if (!st) { st = document.createElement('div'); st.className = 'live-st'; el.querySelector('.result-body').appendChild(st); }
+      st.textContent = t; st.hidden = !t;
+    },
     delta(d) {
       md += d;
       if (!raf) raf = requestAnimationFrame(() => { raf = 0; docEl.innerHTML = mdToHtml(md); });
@@ -191,7 +227,7 @@ async function runJob(host, { title, type, meta, system = SYSTEM, parts, maxToke
   const card = resultCard(host, { title });
   card.status(statusText || 'جاري الكتابة...');
   try {
-    const r = await generate({ system, parts, maxTokens, grounding, signal: card.signal, onDelta: (d) => card.delta(d), onWait: (n) => card.status(`المحرك المجاني: يبدأ بعد ${n} ثانية...`) });
+    const r = await generate({ system, parts, maxTokens, grounding, signal: card.signal, onDelta: (d) => { card.status(''); card.delta(d); }, onWait: (n) => card.status(card.md ? `⏳ النص طويل — يكمل الكتابة تلقائياً بعد ${n} ثانية...` : `المحرك المجاني: يبدأ بعد ${n} ثانية...`), onContinue: () => card.delta('\n') });
     const md = r.text.trim();
     if (!md) throw new Error('لم يرجع المحرك أي نص — أعد المحاولة');
     const item = await putItem({ id: uid(), type, title, md, sources: r.sources || [], meta });
