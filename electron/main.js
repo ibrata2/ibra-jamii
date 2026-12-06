@@ -95,10 +95,10 @@ ipcMain.handle('print-pdf', async (_e, html, title) => {
 ipcMain.handle('read-clipboard', () => clipboard.readText());
 
 // نوافذ المواقع المجانية داخل التطبيق (تحفظ تسجيل الدخول)
-ipcMain.handle('open-window', (_e, url) => {
+ipcMain.handle('open-window', (_e, url, title) => {
   if (!/^https?:/.test(url)) return;
   const w = new BrowserWindow({
-    width: 1200, height: 820, parent: undefined, title: 'ابرا جامعي', autoHideMenuBar: true,
+    width: 1200, height: 820, parent: undefined, title: title || 'ابرا جامعي', autoHideMenuBar: true,
     icon: path.join(__dirname, '..', 'www', 'img', 'logo.png'), backgroundColor: '#ffffff',
     webPreferences: { partition: 'persist:sites', contextIsolation: true, nodeIntegration: false },
   });
@@ -107,5 +107,6 @@ ipcMain.handle('open-window', (_e, url) => {
     if (!/^https?:/.test(u)) return { action: 'deny' };
     return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, webPreferences: { partition: 'persist:sites' } } };
   });
+  if (title) w.on('page-title-updated', (e) => e.preventDefault());
   w.loadURL(url);
 });

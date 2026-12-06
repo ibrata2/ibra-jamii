@@ -4,6 +4,6 @@ contextBridge.exposeInMainWorld('ibraNative', {
   saveFile: (name, bytes) => ipcRenderer.invoke('save-file', name, bytes),
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
   printPdf: (html, title) => ipcRenderer.invoke('print-pdf', html, title),
-  openWindow: (url) => ipcRenderer.invoke('open-window', url),
+  openWindow: (url, title) => ipcRenderer.invoke('open-window', url, title),
   readClipboard: () => ipcRenderer.invoke('read-clipboard'),
 });

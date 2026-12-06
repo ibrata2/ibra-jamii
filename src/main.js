@@ -10,7 +10,7 @@ import { SITES, sitePrompt } from './sites.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.2.2';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ============ تنبيهات ============
@@ -47,6 +47,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyThe
 
 // ============ التنقل ============
 function go(page) {
+  if (page === 'assistant') { openAssistantNative(); $('#moreSheet').classList.add('hidden'); return; }
   if (page === 'more') { $('#moreSheet').classList.remove('hidden'); return; }
   $('#moreSheet').classList.add('hidden');
   $$('.page').forEach((p) => p.classList.toggle('active', p.id === 'page-' + page));
@@ -538,6 +539,7 @@ window.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#viewer')
 // ============ المساعد الذكي (مدمج) ============
 const ASSISTANT_URL = 'https://perchance.org/4cisyq18vk';
 async function openAssistantNative() {
+  if (isElectron) return window.ibraNative.openWindow(ASSISTANT_URL, 'المساعد الذكي — ابرا جامعي');
   if (isNative) return openAssistantWindow(ASSISTANT_URL);
   const w = window.open(ASSISTANT_URL, 'ibra-assistant', 'width=520,height=820');
   if (!w) toast('اسمح بالنوافذ المنبثقة لهذا الموقع حتى يفتح المساعد', 'err');
@@ -569,7 +571,7 @@ function loadAssistantFrame() {
 }
 function openAssistant() {
   $('#viewer').classList.add('hidden');
-  go('assistant');
+  openAssistantNative();
 }
 $('#assistantReload').onclick = loadAssistantFrame;
 $$('[data-open-assistant]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); openAssistant(); }));
