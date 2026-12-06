@@ -5,12 +5,12 @@ import { extractFile } from './extract.js';
 import { generate, listModels, PROVIDERS, aiConfig } from './ai.js';
 import { SYSTEM, ANALYZE_ACTIONS, analyzePrompt, reportPrompt, researchPrompt, translatePrompt } from './prompts.js';
 import { docBodyHtml, exportItem, EXPORT_FORMATS, mdToHtml } from './exporters.js';
-import { saveFile, openExternal, openInApp, copyText, readClipboard, isElectron, isNative } from './platform.js';
+import { saveFile, openExternal, openInApp, openAssistantWindow, copyText, readClipboard, isElectron, isNative } from './platform.js';
 import { SITES, sitePrompt } from './sites.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ============ تنبيهات ============
@@ -537,8 +537,26 @@ window.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#viewer')
 
 // ============ المساعد الذكي (مدمج) ============
 const ASSISTANT_URL = 'https://perchance.org/4cisyq18vk';
+async function openAssistantNative() {
+  if (isNative) return openAssistantWindow(ASSISTANT_URL);
+  const w = window.open(ASSISTANT_URL, 'ibra-assistant', 'width=520,height=820');
+  if (!w) toast('اسمح بالنوافذ المنبثقة لهذا الموقع حتى يفتح المساعد', 'err');
+}
 function loadAssistantFrame() {
   const body = $('#assistantBody');
+  if (!isElectron) {
+    // الموبايل والويب: الموقع يمنع عرضه داخل إطار، فيفتح بنافذة داخل التطبيق
+    body.innerHTML = `<div class="assist-launch">
+      <img src="img/logo.png" alt="">
+      <h3>المساعد الذكي</h3>
+      <p>اسأله أي شي، اطلب منه بحث أو تقرير أو شرح أو تلخيص.</p>
+      <button class="btn primary lg" id="assistOpenBtn"><i data-icon="sparkle"></i>فتح المساعد</button>
+    </div>`;
+    paintIcons(body);
+    $('#assistOpenBtn').onclick = openAssistantNative;
+    if (isNative && !loadAssistantFrame.opened) { loadAssistantFrame.opened = true; openAssistantNative(); }
+    return;
+  }
   body.innerHTML = '<div class="loader center"><div class="spinner"></div><span>جاري تشغيل المساعد...</span></div>';
   const f = document.createElement('iframe');
   f.src = ASSISTANT_URL;

@@ -327,3 +327,8 @@ textarea{resize:vertical;unicode-bidi:plaintext}
 .web-only{display:none!important}
 html.is-web .web-only{display:flex!important}
 .dl-app{margin:0 0 -6px}
+
+.assist-launch{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;background:var(--card-solid);color:var(--text)}
+.assist-launch img{width:96px;height:96px;border-radius:24px;box-shadow:0 16px 40px -14px rgba(230,0,18,.7)}
+.assist-launch h3{margin:6px 0 0;font-size:22px}
+.assist-launch p{margin:0 0 8px;color:var(--muted)}

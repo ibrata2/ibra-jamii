@@ -4,6 +4,7 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { Browser } from '@capacitor/browser';
 import { Clipboard } from '@capacitor/clipboard';
+import { InAppBrowser, DefaultWebViewOptions, ToolbarPosition, iOSViewStyle } from '@capacitor/inappbrowser';
 
 export const isElectron = !!window.ibraNative;
 export const isNative = Capacitor.isNativePlatform();
@@ -85,4 +86,25 @@ export async function readClipboard() {
   if (isElectron && window.ibraNative.readClipboard) return window.ibraNative.readClipboard();
   if (isNative) { try { const r = await Clipboard.read(); return r.value || ''; } catch {} }
   try { return await navigator.clipboard.readText(); } catch { return null; }
+}
+
+// فتح المساعد بنافذة داخل التطبيق بالموبايل (بدون إظهار الرابط)
+export async function openAssistantWindow(url) {
+  try {
+    await InAppBrowser.openInWebView({
+      url,
+      options: {
+        ...DefaultWebViewOptions,
+        showURL: false,
+        showToolbar: true,
+        showNavigationButtons: false,
+        closeButtonText: 'رجوع',
+        toolbarPosition: ToolbarPosition.TOP,
+        android: { ...DefaultWebViewOptions.android, hardwareBack: true, allowZoom: false },
+        iOS: { ...DefaultWebViewOptions.iOS, viewStyle: iOSViewStyle.FULL_SCREEN },
+      },
+    });
+  } catch (e) {
+    await openInApp(url);
+  }
 }
