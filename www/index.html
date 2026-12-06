@@ -27,6 +27,7 @@
       <button class="nav-btn" data-page="research"><i data-icon="book"></i><span>عمل بحث</span></button>
       <button class="nav-btn" data-page="translate"><i data-icon="globe"></i><span>الترجمة</span></button>
       <button class="nav-btn" data-page="library"><i data-icon="archive"></i><span>المستودع</span></button>
+      <button class="nav-btn" data-page="sites"><i data-icon="sparkle"></i><span>مواقع ذكاء مجانية</span></button>
       <div class="nav-sep"></div>
       <button class="nav-btn" data-page="settings"><i data-icon="gear"></i><span>الإعدادات</span></button>
       <button class="nav-btn" data-page="about"><i data-icon="info"></i><span>حول</span></button>
@@ -276,6 +277,33 @@
       <div class="lib-grid" id="libGrid"></div>
     </section>
 
+    <!-- ===== مواقع ذكاء مجانية ===== -->
+    <section class="page" id="page-sites">
+      <header class="page-head">
+        <div>
+          <h1>مواقع ذكاء مجانية</h1>
+          <p>تشتغل بدون أي مفتاح — للبحوث، الشرح، إعادة الصياغة، وإزالة آثار الذكاء الاصطناعي</p>
+        </div>
+      </header>
+      <div class="card tip-card">
+        <i data-icon="bulb"></i>
+        <div><b>نصيحة:</b> اختر المهمة من «ماذا تريد من الموقع؟» ثم اضغط على أي موقع — التطبيق ينسخ طلبك جاهزاً (مع نص الملف المرفوع بصفحة التحليل)، وبس تلصقه بالموقع.</div>
+      </div>
+      <div class="sites-prompt card">
+        <div class="field-label">ماذا تريد من الموقع؟</div>
+        <div class="chips" id="sitesTask">
+          <button class="chip on" data-v="">فتح فقط</button>
+          <button class="chip" data-v="research">كتابة بحث</button>
+          <button class="chip" data-v="report">كتابة تقرير</button>
+          <button class="chip" data-v="summarize">تلخيص الملف</button>
+          <button class="chip" data-v="humanize">إزالة آثار الذكاء</button>
+          <button class="chip" data-v="rephrase">إعادة صياغة</button>
+        </div>
+        <input class="input" id="sitesTopic" placeholder="عنوان البحث أو التقرير (لخيار البحث والتقرير)">
+      </div>
+      <div id="sitesGrid"></div>
+    </section>
+
     <!-- ===== الإعدادات ===== -->
     <section class="page" id="page-settings">
       <header class="page-head">
@@ -284,7 +312,26 @@
           <p>ربط محرك الذكاء الاصطناعي — مرة واحدة فقط</p>
         </div>
       </header>
-      <div class="card form-grid">
+      <div class="card quick-key">
+        <div class="qk-status" id="qkStatus"></div>
+        <h3>تفعيل الذكاء الاصطناعي بخطوتين — مجاناً</h3>
+        <div class="qk-steps">
+          <div class="qk-step">
+            <span class="qk-num">1</span>
+            <div><b>احصل على مفتاحك المجاني</b><small>تفتح صفحة Google، سجّل بحساب Gmail واضغط <b dir="ltr">Create API key</b> ثم <b dir="ltr">Copy</b></small></div>
+            <button class="btn primary" type="button" data-open-key><i data-icon="globe"></i>افتح صفحة المفتاح</button>
+          </div>
+          <div class="qk-step">
+            <span class="qk-num">2</span>
+            <div><b>ارجع للتطبيق والصق المفتاح</b><small>يتفعّل ويتحفظ تلقائياً</small></div>
+            <button class="btn primary" type="button" data-paste-key><i data-icon="copy"></i>لصق المفتاح وتفعيله</button>
+          </div>
+        </div>
+        <p class="muted small">المفتاح يُحفظ على جهازك فقط. ما عندك مفتاح؟ استخدم <a href="#" data-open-assistant>المساعد الذكي</a> من الزر بالأسفل.</p>
+      </div>
+      <details class="card adv">
+      <summary><i data-icon="gear"></i> إعدادات متقدمة (تغيير المحرك أو النموذج)</summary>
+      <div class="form-grid" style="margin-top:14px">
         <label class="span2">المحرك
           <select class="input" id="setProvider">
             <option value="gemini">Google Gemini — مجاني ويقرأ الصور وملفات PDF الممسوحة (موصى به)</option>
@@ -317,15 +364,7 @@
           <span class="status-text" id="setStatus"></span>
         </div>
       </div>
-      <div class="card guide">
-        <h3>كيف أحصل على مفتاح Gemini مجاناً؟</h3>
-        <ol>
-          <li>افتح <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> وسجّل بحساب Gmail.</li>
-          <li>اضغط <b>Create API key</b> وانسخ المفتاح.</li>
-          <li>الصقه بالأعلى واضغط حفظ ثم اختبار الاتصال.</li>
-        </ol>
-        <p class="muted">المفتاح يُحفظ على جهازك فقط، ولا يُرسل لأي مكان غير خادم المحرك نفسه.</p>
-      </div>
+      </details>
       <div class="card form-grid">
         <label>المظهر
           <select class="input" id="setTheme">
@@ -349,7 +388,7 @@
       <div class="about">
         <img src="img/logo.png" alt="" class="about-logo">
         <h1>ابرا جامعي</h1>
-        <p class="about-ver">IBRA Jamii · الإصدار <span id="appVersion">1.0.1</span></p>
+        <p class="about-ver">IBRA Jamii · الإصدار <span id="appVersion">1.1.0</span></p>
         <p class="about-desc">مساعد الطالب الجامعي: تحليل الملفات، التلخيص، الشرح، إعادة الصياغة، الترجمة، وعمل التقارير والبحوث وتحميلها كملفات Word و PDF وغيرها.</p>
         <div class="about-credit">برمجة وتطوير <b>ابراهيم الخزرجي</b></div>
         <div class="about-links">
@@ -373,6 +412,7 @@
 </nav>
 <div class="sheet hidden" id="moreSheet">
   <div class="sheet-panel">
+    <button data-page="sites"><i data-icon="sparkle"></i>مواقع ذكاء مجانية</button>
     <button data-page="settings"><i data-icon="gear"></i>الإعدادات</button>
     <button data-page="about"><i data-icon="info"></i>حول</button>
     <button id="themeToggle2"><i data-icon="moon"></i>تبديل المظهر</button>
@@ -387,6 +427,52 @@
       <button class="btn ghost icon-only" id="viewerClose"><i data-icon="x"></i></button>
     </div>
     <div class="modal-body" id="viewerBody"></div>
+  </div>
+</div>
+
+<!-- المساعد الذكي -->
+<button class="fab" id="assistantFab" title="المساعد الذكي"><i data-icon="sparkle"></i><span>المساعد الذكي</span></button>
+<div class="assistant hidden" id="assistant">
+  <div class="assistant-panel">
+    <div class="assistant-head">
+      <div class="ah-title"><img src="img/logo.png" alt=""><div><b>المساعد الذكي</b><small>ابرا جامعي</small></div></div>
+      <div class="ah-tools">
+        <button class="btn ghost sm icon-only" id="assistantReload" title="إعادة تحميل"><i data-icon="refresh"></i></button>
+        <button class="btn ghost sm icon-only" id="assistantClose" title="إغلاق"><i data-icon="x"></i></button>
+      </div>
+    </div>
+    <div class="assistant-body" id="assistantBody">
+      <div class="loader center"><div class="spinner"></div><span>جاري تشغيل المساعد...</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة الترحيب والتفعيل -->
+<div class="modal hidden" id="welcome">
+  <div class="modal-panel welcome-panel">
+    <img src="img/logo.png" alt="" class="w-logo">
+    <h2>أهلاً بك في ابرا جامعي 🎓</h2>
+    <p>حتى تشتغل كل الخدمات، فعّل الذكاء الاصطناعي المجاني بخطوتين:</p>
+    <div class="qk-steps">
+      <div class="qk-step">
+        <span class="qk-num">1</span>
+        <div><b>احصل على مفتاحك المجاني</b><small>سجّل بحساب Gmail واضغط <b dir="ltr">Create API key</b> ثم انسخه</small></div>
+        <button class="btn primary" type="button" data-open-key><i data-icon="globe"></i>افتح صفحة المفتاح</button>
+      </div>
+      <div class="qk-step">
+        <span class="qk-num">2</span>
+        <div><b>ارجع هنا والصقه</b><small>يتفعّل تلقائياً</small></div>
+        <button class="btn primary" type="button" data-paste-key><i data-icon="copy"></i>لصق المفتاح وتفعيله</button>
+      </div>
+    </div>
+    <div class="input-row w-manual">
+      <input class="input ltr" id="welcomeKey" placeholder="أو الصق المفتاح يدوياً هنا (يبدأ بـ AIza)">
+      <button class="btn ghost" id="welcomeSave" type="button">تفعيل</button>
+    </div>
+    <div class="status-text" id="welcomeStatus"></div>
+    <div class="w-foot">
+      <button class="btn ghost" id="welcomeSkip" type="button">لاحقاً — استخدم المساعد الذكي</button>
+    </div>
   </div>
 </div>
 

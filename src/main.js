@@ -5,11 +5,12 @@ import { extractFile } from './extract.js';
 import { generate, listModels, PROVIDERS, aiConfig } from './ai.js';
 import { SYSTEM, ANALYZE_ACTIONS, analyzePrompt, reportPrompt, researchPrompt, translatePrompt } from './prompts.js';
 import { docBodyHtml, exportItem, EXPORT_FORMATS, mdToHtml } from './exporters.js';
-import { saveFile, openExternal, isElectron, isNative } from './platform.js';
+import { saveFile, openExternal, openInApp, copyText, readClipboard, isElectron, isNative } from './platform.js';
+import { SITES, sitePrompt } from './sites.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.1.0';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ============ تنبيهات ============
@@ -87,7 +88,12 @@ function resultCard(host, { title, replace = true }) {
         </div>
       </div>
     </div>
-    <div class="result-body"><div class="doc"><div class="loader"><div class="spinner"></div><span class="ld-text">جاري التحضير...</span></div></div></div>`;
+    <div class="result-body"><div class="doc"><div class="loader"><div class="spinner"></div><span class="ld-text">جاري التحضير...</span></div></div></div>
+    <div class="result-foot hidden">
+      <button class="btn primary r-copy2"><i data-icon="copy"></i>نسخ النص</button>
+      <button class="btn ghost r-word"><i data-icon="word"></i>تحميل Word</button>
+      <button class="btn ghost r-pdf"><i data-icon="pdf"></i>تحميل PDF</button>
+    </div>`;
   el.querySelector('.rt-text').textContent = title;
   host.prepend(el);
   paintIcons(el);
@@ -111,9 +117,20 @@ function resultCard(host, { title, replace = true }) {
       else if (r) toast('تم التحميل ✔', 'ok');
     } catch (err) { console.error(err); toast('تعذر التصدير: ' + err.message, 'err'); }
   });
-  el.querySelector('.r-copy').onclick = async () => {
-    try { await navigator.clipboard.writeText(md); toast('تم النسخ ✔', 'ok'); } catch { toast('تعذر النسخ', 'err'); }
+  const doCopy = async () => {
+    const ok = await copyText(docEl.innerText.replace(/\n{3,}/g, '\n\n').trim());
+    toast(ok ? 'تم نسخ النص ✔' : 'تعذر النسخ', ok ? 'ok' : 'err');
   };
+  el.querySelector('.r-copy').onclick = doCopy;
+  el.querySelector('.r-copy2').onclick = doCopy;
+  const quickDl = async (f) => {
+    if (!item) return;
+    toast(f === 'pdf' ? '⏳ جاري تجهيز PDF...' : '⏳ جاري التجهيز...');
+    try { const r = await exportItem(item, f); if (r === 'docs') toast('تم الحفظ في مجلد Documents/IBRA Jamii', 'ok'); else if (r) toast('تم التحميل ✔', 'ok'); }
+    catch (err) { toast('تعذر التصدير: ' + err.message, 'err'); }
+  };
+  el.querySelector('.r-word').onclick = () => quickDl('docx');
+  el.querySelector('.r-pdf').onclick = () => quickDl('pdf');
 
   return {
     signal: ctrl.signal,
@@ -129,17 +146,34 @@ function resultCard(host, { title, replace = true }) {
       el.querySelector('.dot').classList.remove('live');
       el.querySelector('.r-stop').classList.add('hidden');
       el.querySelector('.r-copy').classList.remove('hidden');
+      el.querySelector('.result-foot').classList.remove('hidden');
       dl.classList.remove('hidden');
     },
-    fail(err) {
+    fail(err, requestText) {
       cancelAnimationFrame(raf);
       el.querySelector('.dot').classList.remove('live');
       el.querySelector('.dot').style.background = 'var(--danger)';
       el.querySelector('.r-stop').classList.add('hidden');
       if (err.aborted && md) { this.partial = true; return; }
-      docEl.innerHTML = `<p style="color:var(--danger);font-weight:700">⚠️ ${esc(err.message)}</p>${err.needsKey ? '<button class="btn primary go-set"><i data-icon="gear"></i>فتح الإعدادات</button>' : ''}`;
-      paintIcons(docEl);
-      docEl.querySelector('.go-set')?.addEventListener('click', () => go('settings'));
+      if (err.needsKey) {
+        docEl.innerHTML = `<div class="nokey">
+          <p><b>الذكاء الاصطناعي غير مفعّل بعد.</b> اختر طريقة:</p>
+          <div class="nokey-btns">
+            <button class="btn primary nk-key"><i data-icon="sparkle"></i>تفعيل مجاني بخطوتين</button>
+            <button class="btn ghost nk-assist"><i data-icon="sparkle"></i>المساعد الذكي</button>
+          </div>
+          ${requestText ? `<p class="muted small">أو انسخ طلبك جاهزاً وافتحه بموقع مجاني:</p><div class="nokey-sites">${SITES[0].items.slice(0, 4).map((x, i) => `<button class="btn ghost sm nk-site" data-i="${i}">${esc(x.name)}</button>`).join('')}</div>` : ''}
+        </div>`;
+        paintIcons(docEl);
+        docEl.querySelector('.nk-key').onclick = () => showWelcome(true);
+        docEl.querySelector('.nk-assist').onclick = async () => { if (requestText) { await copyText(requestText); toast('تم نسخ طلبك — الصقه بالمساعد', 'ok'); } openAssistant(); };
+        docEl.querySelectorAll('.nk-site').forEach((b) => b.onclick = async () => {
+          await copyText(requestText); toast('تم نسخ طلبك — الصقه بالموقع', 'ok');
+          openInApp(SITES[0].items[+b.dataset.i].url);
+        });
+        return;
+      }
+      docEl.innerHTML = `<p style="color:var(--danger);font-weight:700">⚠️ ${esc(err.message)}</p>`;
     },
     get md() { return md; },
   };
@@ -163,8 +197,9 @@ async function runJob(host, { title, type, meta, system = SYSTEM, parts, maxToke
       toast('تم الإيقاف وحُفظ الجزء المكتوب', '');
       return item;
     }
-    card.fail(err);
-    if (!err.aborted) toast(err.message, 'err');
+    const reqText = parts.filter((x) => typeof x === 'string').join('\n\n');
+    card.fail(err, reqText);
+    if (!err.aborted && !err.needsKey) toast(err.message, 'err');
   }
 }
 
@@ -357,8 +392,8 @@ $('#trGo').onclick = async () => {
   btn.disabled = false;
 };
 $('#trCopy').onclick = async () => {
-  const t = lastTr?.md || $('#trOutput').innerText;
-  try { await navigator.clipboard.writeText(t); toast('تم النسخ ✔', 'ok'); } catch { toast('تعذر النسخ', 'err'); }
+  const ok = await copyText($('#trOutput').innerText.trim());
+  toast(ok ? 'تم النسخ ✔' : 'تعذر النسخ', ok ? 'ok' : 'err');
 };
 $('#trSave').onclick = () => { if (!lastTr) { toast('لا توجد ترجمة بعد', 'err'); return; } openViewer(lastTr); };
 
@@ -489,7 +524,119 @@ $('#appVersion').textContent = APP_VERSION;
 paintIcons();
 loadSettingsForm();
 applyTheme();
-if (!aiConfig().key) {
-  setTimeout(() => toast('أهلاً بك 👋 ابدأ بإدخال مفتاح Gemini المجاني من الإعدادات'), 800);
-}
+if (!aiConfig().key && !getSettings().welcomeSeen) setTimeout(() => showWelcome(), 600);
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#viewer').classList.add('hidden'); });
+
+// ============ المساعد الذكي (مدمج) ============
+const ASSISTANT_URL = 'https://perchance.org/4cisyq18vk';
+function loadAssistantFrame() {
+  const body = $('#assistantBody');
+  body.innerHTML = '<div class="loader center"><div class="spinner"></div><span>جاري تشغيل المساعد...</span></div>';
+  const f = document.createElement('iframe');
+  f.src = ASSISTANT_URL;
+  f.allow = 'clipboard-read; clipboard-write; microphone; fullscreen';
+  f.setAttribute('referrerpolicy', 'no-referrer');
+  f.onload = () => body.querySelector('.loader')?.remove();
+  body.appendChild(f);
+}
+function openAssistant() {
+  $('#viewer').classList.add('hidden');
+  if (!$('#assistantBody iframe')) loadAssistantFrame();
+  $('#assistant').classList.remove('hidden');
+}
+$('#assistantFab').onclick = openAssistant;
+$('#assistantClose').onclick = () => $('#assistant').classList.add('hidden');
+$('#assistantReload').onclick = loadAssistantFrame;
+$('#assistant').addEventListener('click', (e) => { if (e.target.id === 'assistant') e.target.classList.add('hidden'); });
+$$('[data-open-assistant]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); openAssistant(); }));
+
+// ============ تفعيل المفتاح بسهولة ============
+const KEY_URL = 'https://aistudio.google.com/apikey';
+function updateKeyStatus() {
+  const on = !!aiConfig().key;
+  const el = $('#qkStatus');
+  el.className = 'qk-status ' + (on ? 'on' : 'off');
+  el.textContent = on ? '✔ مفعّل' : 'غير مفعّل';
+}
+async function activateKey(raw, statusEl) {
+  const key = (raw || '').trim().replace(/\s+/g, '');
+  const show = (t, k) => { if (statusEl) { statusEl.textContent = t; statusEl.className = 'status-text ' + (k || ''); } };
+  if (!key) { show('الحافظة فارغة — انسخ المفتاح من صفحة Google أولاً', 'err'); return false; }
+  if (!/^AIza[0-9A-Za-z_\-]{20,}$/.test(key)) { show('هذا ليس مفتاح Gemini — المفتاح يبدأ بـ AIza', 'err'); return false; }
+  const s = getSettings();
+  saveSettings({ provider: 'gemini', key, model: s.provider === 'gemini' && s.model ? s.model : PROVIDERS.gemini.model, keys: { ...(s.keys || {}), gemini: key } });
+  show('جاري التحقق...');
+  try {
+    await generate({ parts: ['اكتب كلمة: تم'], maxTokens: 50 });
+    show('✔ تم التفعيل بنجاح — كل الخدمات جاهزة', 'ok');
+    toast('تم تفعيل الذكاء الاصطناعي ✔', 'ok');
+    loadSettingsForm(); updateKeyStatus();
+    return true;
+  } catch (err) {
+    if (err.status === 429) { show('✔ تم حفظ المفتاح (الخادم مشغول الآن، جرّب بعد دقيقة)', 'ok'); loadSettingsForm(); updateKeyStatus(); return true; }
+    show(err.message, 'err');
+    return false;
+  }
+}
+$$('[data-open-key]').forEach((b) => b.addEventListener('click', () => {
+  openExternal(KEY_URL);
+  toast('بعد ما تنسخ المفتاح، ارجع واضغط «لصق المفتاح وتفعيله»');
+}));
+$$('[data-paste-key]').forEach((b) => b.addEventListener('click', async () => {
+  const st = b.closest('#welcome') ? $('#welcomeStatus') : $('#setStatus');
+  const txt = await readClipboard();
+  if (txt === null) {
+    toast('الصق المفتاح يدوياً بالخانة', 'err');
+    (b.closest('#welcome') ? $('#welcomeKey') : $('#setKey')).focus();
+    if (!b.closest('#welcome')) $('.adv').open = true;
+    return;
+  }
+  const ok = await activateKey(txt, st);
+  if (ok && b.closest('#welcome')) setTimeout(() => $('#welcome').classList.add('hidden'), 1200);
+}));
+$('#welcomeSave').onclick = async () => {
+  if (await activateKey($('#welcomeKey').value, $('#welcomeStatus'))) setTimeout(() => $('#welcome').classList.add('hidden'), 1200);
+};
+$('#welcomeSkip').onclick = () => { saveSettings({ welcomeSeen: true }); $('#welcome').classList.add('hidden'); };
+function showWelcome() {
+  $('#welcomeStatus').textContent = '';
+  $('#welcome').classList.remove('hidden');
+}
+updateKeyStatus();
+$('#saveSettings').addEventListener('click', updateKeyStatus);
+
+// ============ مواقع ذكاء مجانية ============
+let sitesTask = '';
+$('#sitesTask').addEventListener('click', (e) => {
+  const c = e.target.closest('.chip'); if (!c) return;
+  sitesTask = c.dataset.v;
+  $$('#sitesTask .chip').forEach((x) => x.classList.toggle('on', x === c));
+  $('#sitesTopic').style.display = ['research', 'report'].includes(sitesTask) ? '' : 'none';
+});
+$('#sitesTopic').style.display = 'none';
+function renderSites() {
+  $('#sitesGrid').innerHTML = SITES.map((cat, ci) => `
+    <h3 class="sites-cat">${esc(cat.title)}</h3>
+    <div class="sites-grid">${cat.items.map((x, i) => `
+      <button class="site-card" data-c="${ci}" data-i="${i}">
+        <span class="site-badge" style="background:${x.color}">${esc(x.name.slice(0, 1))}</span>
+        <span class="site-body"><b>${esc(x.name)}</b><small>${esc(x.desc)}</small></span>
+        <i data-icon="send"></i>
+      </button>`).join('')}</div>`).join('');
+  paintIcons($('#sitesGrid'));
+}
+renderSites();
+$('#sitesGrid').addEventListener('click', async (e) => {
+  const b = e.target.closest('.site-card'); if (!b) return;
+  const site = SITES[+b.dataset.c].items[+b.dataset.i];
+  if (sitesTask) {
+    const pasted = $('#pasteText').value.trim();
+    const src = current?.text || pasted;
+    const topic = $('#sitesTopic').value.trim();
+    if (['research', 'report'].includes(sitesTask) && !topic) { toast('اكتب العنوان أولاً', 'err'); $('#sitesTopic').focus(); return; }
+    if (!['research', 'report'].includes(sitesTask) && !src) { toast('ارفع ملفاً أو الصق نصاً بصفحة «تحليل الملفات» أولاً', 'err'); return; }
+    const ok = await copyText(sitePrompt(sitesTask, { topic, text: src }));
+    toast(ok ? 'تم نسخ الطلب ✔ — الصقه بالموقع' : 'تعذر النسخ', ok ? 'ok' : 'err');
+  }
+  openInApp(site.url);
+});

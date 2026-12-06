@@ -2,6 +2,8 @@
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
+import { Browser } from '@capacitor/browser';
+import { Clipboard } from '@capacitor/clipboard';
 
 export const isElectron = !!window.ibraNative;
 export const isNative = Capacitor.isNativePlatform();
@@ -58,4 +60,29 @@ export async function nativePdf(html, title) {
   if (!isElectron) return null;
   const bytes = await window.ibraNative.printPdf(html, title);
   return bytes ? new Blob([bytes], { type: 'application/pdf' }) : null;
+}
+
+// فتح موقع داخل التطبيق (نافذة داخلية بويندوز، متصفح داخلي بالموبايل)
+export async function openInApp(url) {
+  if (isElectron && window.ibraNative.openWindow) return window.ibraNative.openWindow(url);
+  if (isNative) { try { await Browser.open({ url, presentationStyle: 'fullscreen', toolbarColor: '#0f1b3d' }); return; } catch {} }
+  window.open(url, '_blank', 'noopener');
+}
+
+export async function copyText(text) {
+  if (isNative) { try { await Clipboard.write({ string: text }); return true; } catch {} }
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  try {
+    const t = document.createElement('textarea');
+    t.value = text; t.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(t); t.select();
+    const ok = document.execCommand('copy'); t.remove(); return ok;
+  } catch { return false; }
+}
+
+// يرجع النص، أو null إذا القراءة غير مسموحة
+export async function readClipboard() {
+  if (isElectron && window.ibraNative.readClipboard) return window.ibraNative.readClipboard();
+  if (isNative) { try { const r = await Clipboard.read(); return r.value || ''; } catch {} }
+  try { return await navigator.clipboard.readText(); } catch { return null; }
 }

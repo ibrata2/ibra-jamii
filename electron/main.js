@@ -1,5 +1,5 @@
 // ابرا جامعي — نسخة ويندوز
-const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net, Menu, session, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -36,6 +36,16 @@ app.whenReady().then(() => {
     if (!p.startsWith(WWW)) return new Response('forbidden', { status: 403 });
     return net.fetch(pathToFileURL(p).toString());
   });
+  // السماح بتضمين المساعد داخل التطبيق
+  session.defaultSession.webRequest.onHeadersReceived({ urls: ['*://*.perchance.org/*', '*://perchance.org/*'] }, (d, cb) => {
+    const h = { ...d.responseHeaders };
+    for (const k of Object.keys(h)) {
+      const lk = k.toLowerCase();
+      if (lk === 'x-frame-options') delete h[k];
+      if (lk === 'content-security-policy') h[k] = h[k].map((v) => v.replace(/frame-ancestors[^;]*;?/gi, ''));
+    }
+    cb({ responseHeaders: h });
+  });
   createWindow();
 });
 app.on('window-all-closed', () => app.quit());
@@ -71,4 +81,22 @@ ipcMain.handle('print-pdf', async (_e, html, title) => {
   } finally {
     pw.destroy();
   }
+});
+
+ipcMain.handle('read-clipboard', () => clipboard.readText());
+
+// نوافذ المواقع المجانية داخل التطبيق (تحفظ تسجيل الدخول)
+ipcMain.handle('open-window', (_e, url) => {
+  if (!/^https?:/.test(url)) return;
+  const w = new BrowserWindow({
+    width: 1200, height: 820, parent: undefined, title: 'ابرا جامعي', autoHideMenuBar: true,
+    icon: path.join(__dirname, '..', 'www', 'img', 'logo.png'), backgroundColor: '#ffffff',
+    webPreferences: { partition: 'persist:sites', contextIsolation: true, nodeIntegration: false },
+  });
+  w.setMenu(null);
+  w.webContents.setWindowOpenHandler(({ url: u }) => {
+    if (!/^https?:/.test(u)) return { action: 'deny' };
+    return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, webPreferences: { partition: 'persist:sites' } } };
+  });
+  w.loadURL(url);
 });

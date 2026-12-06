@@ -1,7 +1,7 @@
 {
   "name": "ibra-jamii",
   "productName": "ابرا جامعي",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "ابرا جامعي — مساعد الطالب الجامعي: تحليل الملفات، التلخيص، الترجمة، التقارير والبحوث",
   "author": "ابراهيم الخزرجي <ibraprogram>",
   "homepage": "https://ibraprogram.netlify.app/",
@@ -14,6 +14,8 @@
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/clipboard": "^9.0.2",
     "@capacitor/core": "^9.1.0",
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/ios": "^9.1.0",
