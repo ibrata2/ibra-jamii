@@ -65,7 +65,7 @@ export async function nativePdf(html, title) {
 // فتح موقع داخل التطبيق (نافذة داخلية بويندوز، متصفح داخلي بالموبايل)
 export async function openInApp(url) {
   if (isElectron && window.ibraNative.openWindow) return window.ibraNative.openWindow(url);
-  if (isNative) { try { await Browser.open({ url, presentationStyle: 'fullscreen', toolbarColor: '#0f1b3d' }); return; } catch {} }
+  if (isNative) { try { await Browser.open({ url, presentationStyle: 'fullscreen', toolbarColor: '#0a0a0c' }); return; } catch {} }
   window.open(url, '_blank', 'noopener');
 }
 

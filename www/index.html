@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f1b3d">
+<meta name="theme-color" content="#0a0a0c">
 <title>ابرا جامعي</title>
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/doc.css">
@@ -23,17 +23,19 @@
     </div>
     <nav class="nav" id="nav">
       <button class="nav-btn active" data-page="analyze"><i data-icon="file"></i><span>تحليل الملفات</span></button>
+      <button class="nav-btn" data-page="assistant"><i data-icon="sparkle"></i><span>المساعد الذكي</span></button>
       <button class="nav-btn" data-page="reports"><i data-icon="report"></i><span>عمل تقارير</span></button>
       <button class="nav-btn" data-page="research"><i data-icon="book"></i><span>عمل بحث</span></button>
       <button class="nav-btn" data-page="translate"><i data-icon="globe"></i><span>الترجمة</span></button>
       <button class="nav-btn" data-page="library"><i data-icon="archive"></i><span>المستودع</span></button>
-      <button class="nav-btn" data-page="sites"><i data-icon="sparkle"></i><span>مواقع ذكاء مجانية</span></button>
+      <button class="nav-btn" data-page="sites"><i data-icon="bulb"></i><span>مواقع ذكاء مجانية</span></button>
       <div class="nav-sep"></div>
       <button class="nav-btn" data-page="settings"><i data-icon="gear"></i><span>الإعدادات</span></button>
       <button class="nav-btn" data-page="about"><i data-icon="info"></i><span>حول</span></button>
     </nav>
+    <a class="web-only btn primary dl-app" href="https://ibraprogram.netlify.app/" target="_blank" rel="noopener"><i data-icon="download"></i>حمّل التطبيق</a>
     <div class="sidebar-foot">
-      <button class="theme-toggle" id="themeToggle" title="تبديل المظهر"><i data-icon="moon"></i><span>المظهر</span></button>
+      <button class="theme-toggle" id="themeToggle" title="تبديل المظهر"><i data-icon="moon"></i><span id="themeLabel">المظهر</span></button>
     </div>
   </aside>
 
@@ -95,6 +97,17 @@
       </div>
 
       <div class="result-host" id="analyzeResult"></div>
+    </section>
+
+    <!-- ===== المساعد الذكي ===== -->
+    <section class="page page-full" id="page-assistant">
+      <div class="assistant-card">
+        <div class="assistant-head">
+          <div class="ah-title"><img src="img/logo.png" alt=""><div><b>المساعد الذكي</b><small>اسأل، اطلب بحث أو شرح أو تلخيص</small></div></div>
+          <button class="btn ghost sm" id="assistantReload" title="إعادة تحميل"><i data-icon="refresh"></i>تحديث</button>
+        </div>
+        <div class="assistant-body" id="assistantBody"></div>
+      </div>
     </section>
 
     <!-- ===== التقارير ===== -->
@@ -327,7 +340,7 @@
             <button class="btn primary" type="button" data-paste-key><i data-icon="copy"></i>لصق المفتاح وتفعيله</button>
           </div>
         </div>
-        <p class="muted small">المفتاح يُحفظ على جهازك فقط. ما عندك مفتاح؟ استخدم <a href="#" data-open-assistant>المساعد الذكي</a> من الزر بالأسفل.</p>
+        <p class="muted small">المفتاح يُحفظ على جهازك فقط. ما عندك مفتاح؟ استخدم <a href="#" data-open-assistant>المساعد الذكي</a>.</p>
       </div>
       <details class="card adv">
       <summary><i data-icon="gear"></i> إعدادات متقدمة (تغيير المحرك أو النموذج)</summary>
@@ -368,7 +381,7 @@
       <div class="card form-grid">
         <label>المظهر
           <select class="input" id="setTheme">
-            <option value="system">حسب النظام</option>
+            <option value="system">تلقائي — حسب الجهاز</option>
             <option value="light">فاتح</option>
             <option value="dark">داكن</option>
           </select>
@@ -388,7 +401,7 @@
       <div class="about">
         <img src="img/logo.png" alt="" class="about-logo">
         <h1>ابرا جامعي</h1>
-        <p class="about-ver">IBRA Jamii · الإصدار <span id="appVersion">1.1.0</span></p>
+        <p class="about-ver">IBRA Jamii · الإصدار <span id="appVersion">1.2.0</span></p>
         <p class="about-desc">مساعد الطالب الجامعي: تحليل الملفات، التلخيص، الشرح، إعادة الصياغة، الترجمة، وعمل التقارير والبحوث وتحميلها كملفات Word و PDF وغيرها.</p>
         <div class="about-credit">برمجة وتطوير <b>ابراهيم الخزرجي</b></div>
         <div class="about-links">
@@ -407,15 +420,16 @@
   <button data-page="reports"><i data-icon="report"></i><span>تقارير</span></button>
   <button data-page="research"><i data-icon="book"></i><span>بحوث</span></button>
   <button data-page="translate"><i data-icon="globe"></i><span>ترجمة</span></button>
-  <button data-page="library"><i data-icon="archive"></i><span>المستودع</span></button>
+  <button data-page="assistant"><i data-icon="sparkle"></i><span>المساعد</span></button>
   <button data-page="more"><i data-icon="menu"></i><span>المزيد</span></button>
 </nav>
 <div class="sheet hidden" id="moreSheet">
   <div class="sheet-panel">
-    <button data-page="sites"><i data-icon="sparkle"></i>مواقع ذكاء مجانية</button>
+    <button data-page="library"><i data-icon="archive"></i>المستودع</button>
+    <button data-page="sites"><i data-icon="bulb"></i>مواقع ذكاء مجانية</button>
     <button data-page="settings"><i data-icon="gear"></i>الإعدادات</button>
     <button data-page="about"><i data-icon="info"></i>حول</button>
-    <button id="themeToggle2"><i data-icon="moon"></i>تبديل المظهر</button>
+    <button id="themeToggle2"><i data-icon="moon"></i><span id="themeLabel2">تبديل المظهر</span></button>
   </div>
 </div>
 
@@ -427,23 +441,6 @@
       <button class="btn ghost icon-only" id="viewerClose"><i data-icon="x"></i></button>
     </div>
     <div class="modal-body" id="viewerBody"></div>
-  </div>
-</div>
-
-<!-- المساعد الذكي -->
-<button class="fab" id="assistantFab" title="المساعد الذكي"><i data-icon="sparkle"></i><span>المساعد الذكي</span></button>
-<div class="assistant hidden" id="assistant">
-  <div class="assistant-panel">
-    <div class="assistant-head">
-      <div class="ah-title"><img src="img/logo.png" alt=""><div><b>المساعد الذكي</b><small>ابرا جامعي</small></div></div>
-      <div class="ah-tools">
-        <button class="btn ghost sm icon-only" id="assistantReload" title="إعادة تحميل"><i data-icon="refresh"></i></button>
-        <button class="btn ghost sm icon-only" id="assistantClose" title="إغلاق"><i data-icon="x"></i></button>
-      </div>
-    </div>
-    <div class="assistant-body" id="assistantBody">
-      <div class="loader center"><div class="spinner"></div><span>جاري تشغيل المساعد...</span></div>
-    </div>
   </div>
 </div>
 

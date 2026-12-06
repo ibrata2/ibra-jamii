@@ -10,7 +10,7 @@ import { SITES, sitePrompt } from './sites.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ============ تنبيهات ============
@@ -28,14 +28,20 @@ function applyTheme() {
   const dark = s.theme === 'dark' || (s.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.style.setProperty('--result-font', (s.font || 17) + 'px');
-  $$('#themeToggle i, #themeToggle2 i').forEach((i) => { i.dataset.icon = dark ? 'sun' : 'moon'; });
+  const label = { system: 'المظهر: تلقائي', light: 'المظهر: فاتح', dark: 'المظهر: داكن' }[s.theme] || 'المظهر';
+  $('#themeLabel').textContent = label; $('#themeLabel2').textContent = label;
+  $$('#themeToggle i, #themeToggle2 i').forEach((i) => { i.dataset.icon = s.theme === 'system' ? 'refresh' : dark ? 'moon' : 'sun'; });
+  const meta = document.querySelector('meta[name=theme-color]');
+  if (meta) meta.content = dark ? '#0a0a0c' : '#f6f6f8';
   paintIcons();
 }
 function toggleTheme() {
-  const dark = document.documentElement.dataset.theme === 'dark';
-  saveSettings({ theme: dark ? 'light' : 'dark' });
-  $('#setTheme').value = dark ? 'light' : 'dark';
+  const order = ['system', 'light', 'dark'];
+  const next = order[(order.indexOf(getSettings().theme) + 1) % 3];
+  saveSettings({ theme: next });
+  $('#setTheme').value = next;
   applyTheme();
+  toast({ system: 'المظهر تلقائي حسب الجهاز', light: 'المظهر الفاتح', dark: 'المظهر الداكن' }[next]);
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 
@@ -48,6 +54,7 @@ function go(page) {
   $$('#bottomNav button').forEach((b) => b.classList.toggle('active', b.dataset.page === page || (b.dataset.page === 'more' && ['settings', 'about'].includes(page))));
   $('.main').scrollTop = 0;
   if (page === 'library') renderLibrary();
+  if (page === 'assistant' && !$('#assistantBody iframe')) loadAssistantFrame();
 }
 $$('[data-page]').forEach((b) => b.addEventListener('click', () => go(b.dataset.page)));
 $('#moreSheet').addEventListener('click', (e) => { if (e.target.id === 'moreSheet') e.target.classList.add('hidden'); });
@@ -521,6 +528,7 @@ $('#setFont').addEventListener('change', () => { saveSettings({ font: $('#setFon
 
 // ============ بدء التشغيل ============
 $('#appVersion').textContent = APP_VERSION;
+if (!isElectron && !isNative) document.documentElement.classList.add('is-web');
 paintIcons();
 loadSettingsForm();
 applyTheme();
@@ -535,19 +543,17 @@ function loadAssistantFrame() {
   const f = document.createElement('iframe');
   f.src = ASSISTANT_URL;
   f.allow = 'clipboard-read; clipboard-write; microphone; fullscreen';
+  // منع الإعلانات المنبثقة وزر التعديل من فتح صفحات خارج التطبيق
+  f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-modals allow-downloads');
   f.setAttribute('referrerpolicy', 'no-referrer');
   f.onload = () => body.querySelector('.loader')?.remove();
   body.appendChild(f);
 }
 function openAssistant() {
   $('#viewer').classList.add('hidden');
-  if (!$('#assistantBody iframe')) loadAssistantFrame();
-  $('#assistant').classList.remove('hidden');
+  go('assistant');
 }
-$('#assistantFab').onclick = openAssistant;
-$('#assistantClose').onclick = () => $('#assistant').classList.add('hidden');
 $('#assistantReload').onclick = loadAssistantFrame;
-$('#assistant').addEventListener('click', (e) => { if (e.target.id === 'assistant') e.target.classList.add('hidden'); });
 $$('[data-open-assistant]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); openAssistant(); }));
 
 // ============ تفعيل المفتاح بسهولة ============

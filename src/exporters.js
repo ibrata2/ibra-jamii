@@ -159,7 +159,7 @@ function tokensToDocx(tokens, out, numberingRefs, level = 0) {
         const rtl = isRtl(allText);
         const cell = (c, head) => new TableCell({
           children: [para(c.tokens, { rtl: isRtl(plain(c.tokens)) || (rtl && !plain(c.tokens).match(/[A-Za-z]/)), alignment: AlignmentType.CENTER, spacing: { after: 40, line: 300 }, style: head ? { bold: true } : {} })],
-          shading: head ? { type: ShadingType.CLEAR, fill: 'EFE3BF', color: 'auto' } : undefined,
+          shading: head ? { type: ShadingType.CLEAR, fill: 'FBE3E5', color: 'auto' } : undefined,
           margins: { top: 60, bottom: 60, left: 100, right: 100 },
         });
         out.push(new Table({
@@ -174,7 +174,7 @@ function tokensToDocx(tokens, out, numberingRefs, level = 0) {
         for (const line of t.text.split('\n')) out.push(new Paragraph({ children: [new TextRun({ text: line, font: 'Consolas', size: 20 })] }));
         break;
       case 'hr':
-        out.push(new Paragraph({ border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: 'C9A84C', space: 1 } }, children: [] }));
+        out.push(new Paragraph({ border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: 'E60012', space: 1 } }, children: [] }));
         break;
       default: break;
     }
@@ -192,12 +192,12 @@ function docxCover(item) {
   const out = [];
   c.top.forEach((t) => out.push(P(t, 30, { bold: true })));
   out.push(P('', 24, { before: 1600 }));
-  out.push(P(c.kind, 30, { color: '8A6D1F', bold: true }));
-  out.push(P(c.title, 48, { bold: true, color: '0F1B3D', before: 200, after: 200 }));
+  out.push(P(c.kind, 30, { color: 'B0000E', bold: true }));
+  out.push(P(c.title, 48, { bold: true, color: '141416', before: 200, after: 200 }));
   if (c.subject) out.push(P(c.subject, 28));
   out.push(P('', 24, { before: 1800 }));
-  if (c.student) { out.push(P(c.student[0], 26, { color: '8A6D1F', bold: true })); out.push(P(c.student[1], 28, { after: 240 })); }
-  if (c.supervisor) { out.push(P(c.supervisor[0], 26, { color: '8A6D1F', bold: true })); out.push(P(c.supervisor[1], 28, { after: 240 })); }
+  if (c.student) { out.push(P(c.student[0], 26, { color: 'B0000E', bold: true })); out.push(P(c.student[1], 28, { after: 240 })); }
+  if (c.supervisor) { out.push(P(c.supervisor[0], 26, { color: 'B0000E', bold: true })); out.push(P(c.supervisor[1], 28, { after: 240 })); }
   out.push(P(c.year, 26, { before: 400 }));
   out.push(new Paragraph({ children: [new PageBreak()] }));
   return out;
@@ -219,9 +219,9 @@ export async function buildDocx(item) {
     styles: {
       default: { document: { run: { font: FONT, size: 28, sizeComplexScript: 28 }, paragraph: { spacing: { line: 360 } } } },
       paragraphStyles: [
-        { id: 'Heading1', name: 'Heading 1', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { size: 40, sizeComplexScript: 40, bold: true, boldComplexScript: true, color: '0F1B3D', font: FONT }, paragraph: { spacing: { before: 360, after: 200 } } },
-        { id: 'Heading2', name: 'Heading 2', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { size: 34, sizeComplexScript: 34, bold: true, boldComplexScript: true, color: '0F1B3D', font: FONT }, paragraph: { spacing: { before: 300, after: 140 }, border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: 'C9A84C', space: 2 } } } },
-        { id: 'Heading3', name: 'Heading 3', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { size: 30, sizeComplexScript: 30, bold: true, boldComplexScript: true, color: '1B2D5E', font: FONT } },
+        { id: 'Heading1', name: 'Heading 1', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { size: 40, sizeComplexScript: 40, bold: true, boldComplexScript: true, color: '141416', font: FONT }, paragraph: { spacing: { before: 360, after: 200 } } },
+        { id: 'Heading2', name: 'Heading 2', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { size: 34, sizeComplexScript: 34, bold: true, boldComplexScript: true, color: '141416', font: FONT }, paragraph: { spacing: { before: 300, after: 140 }, border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: 'E60012', space: 2 } } } },
+        { id: 'Heading3', name: 'Heading 3', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { size: 30, sizeComplexScript: 30, bold: true, boldComplexScript: true, color: '3A3A40', font: FONT } },
         { id: 'Heading4', name: 'Heading 4', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { size: 28, sizeComplexScript: 28, bold: true, boldComplexScript: true, font: FONT } },
       ],
     },

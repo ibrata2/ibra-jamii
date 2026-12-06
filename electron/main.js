@@ -23,7 +23,7 @@ function createWindow() {
   Menu.setApplicationMenu(null);
   win.loadURL('app://local/index.html');
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
-  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url) && !/perchance\.org/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://')) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
 }
 
@@ -46,6 +46,15 @@ app.whenReady().then(() => {
     }
     cb({ responseHeaders: h });
   });
+  // حظر الإعلانات داخل المساعد والمواقع
+  const AD_HOSTS = ['*://*.doubleclick.net/*', '*://*.googlesyndication.com/*', '*://*.googleadservices.com/*', '*://adservice.google.com/*',
+    '*://*.amazon-adsystem.com/*', '*://*.adnxs.com/*', '*://*.taboola.com/*', '*://*.outbrain.com/*', '*://*.ezoic.net/*', '*://*.ezojs.com/*',
+    '*://*.pubmatic.com/*', '*://*.rubiconproject.com/*', '*://*.criteo.com/*', '*://*.criteo.net/*', '*://*.media.net/*', '*://*.adsafeprotected.com/*',
+    '*://*.moatads.com/*', '*://*.venatusmedia.com/*', '*://*.playwire.com/*', '*://*.carbonads.com/*', '*://*.buysellads.com/*', '*://*.propellerads.com/*',
+    '*://*.popads.net/*', '*://*.adsterra.com/*', '*://*.a-ads.com/*', '*://*.hilltopads.net/*', '*://*.monetag.com/*', '*://*.yandex.ru/ads/*'];
+  for (const ses of [session.defaultSession, session.fromPartition('persist:sites')]) {
+    ses.webRequest.onBeforeRequest({ urls: AD_HOSTS }, (_d, cb) => cb({ cancel: true }));
+  }
   createWindow();
 });
 app.on('window-all-closed', () => app.quit());
