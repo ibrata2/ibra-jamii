@@ -410,12 +410,13 @@
       <header class="page-head">
         <div>
           <h1>الإعدادات</h1>
-          <p>ربط محرك الذكاء الاصطناعي — مرة واحدة فقط</p>
+          <p>المحرك المجاني شغّال تلقائياً — مفتاح Gemini اختياري لسرعة وقوة أكثر</p>
         </div>
       </header>
       <div class="card quick-key">
         <div class="qk-status" id="qkStatus"></div>
-        <h3>تفعيل الذكاء الاصطناعي بخطوتين — مجاناً</h3>
+        <h3>محرك الذكاء الاصطناعي</h3>
+        <p class="muted small" style="margin:-6px 0 10px">التطبيق يشتغل مجاناً مباشرة بدون أي إعداد. وإذا تريده <b>أسرع وأقوى</b> ويقرأ <b>الصور وملفات PDF الممسوحة</b> ويجيب <b>مصادر حقيقية من الإنترنت</b>، فعّل مفتاح Gemini المجاني (اختياري):</p>
         <div class="qk-steps">
           <div class="qk-step">
             <span class="qk-num">1</span>
@@ -428,13 +429,14 @@
             <button class="btn primary" type="button" data-paste-key><i data-icon="copy"></i>لصق المفتاح وتفعيله</button>
           </div>
         </div>
-        <p class="muted small">المفتاح يُحفظ على جهازك فقط. ما عندك مفتاح؟ استخدم <a href="#" data-open-assistant>المساعد الذكي</a>.</p>
+        <div class="row-between wrap"><p class="muted small" style="margin:0">المفتاح يُحفظ على جهازك فقط.</p><button class="btn ghost sm hidden" id="removeKey" type="button"><i data-icon="refresh"></i>إزالة المفتاح والرجوع للمحرك المجاني</button></div>
       </div>
       <details class="card adv">
       <summary><i data-icon="gear"></i> إعدادات متقدمة (تغيير المحرك أو النموذج)</summary>
       <div class="form-grid" style="margin-top:14px">
         <label class="span2">المحرك
           <select class="input" id="setProvider">
+            <option value="free">المحرك المجاني — بدون مفتاح (الافتراضي)</option>
             <option value="gemini">Google Gemini — مجاني ويقرأ الصور وملفات PDF الممسوحة (موصى به)</option>
             <option value="openrouter">OpenRouter — نماذج مجانية متعددة</option>
             <option value="groq">Groq — سريع جداً ومجاني</option>
@@ -445,14 +447,14 @@
         <label class="span2" id="baseUrlWrap">عنوان الخادم (Base URL)
           <input class="input ltr" id="setBaseUrl" placeholder="https://.../v1">
         </label>
-        <label class="span2">مفتاح API
+        <label class="span2 needs-key">مفتاح API
           <div class="input-row">
             <input class="input ltr" id="setKey" type="password" placeholder="الصق المفتاح هنا">
             <button class="btn ghost icon-only" id="toggleKey" type="button" title="إظهار"><i data-icon="eye"></i></button>
           </div>
           <small class="hint" id="keyHint"></small>
         </label>
-        <label class="span2">النموذج
+        <label class="span2 needs-key">النموذج
           <div class="input-row">
             <input class="input ltr" id="setModel" list="modelList" placeholder="gemini-2.5-flash">
             <datalist id="modelList"></datalist>
@@ -489,7 +491,7 @@
       <div class="about">
         <img src="img/logo.png" alt="" class="about-logo">
         <h1>ابرا جامعي</h1>
-        <p class="about-ver">IBRA Jamii · الإصدار <span id="appVersion">1.2.3</span></p>
+        <p class="about-ver">IBRA Jamii · الإصدار <span id="appVersion">1.3.0</span></p>
         <p class="about-desc">مساعد الطالب الجامعي: تحليل الملفات، التلخيص، الشرح، إعادة الصياغة، الترجمة، وعمل التقارير والبحوث وتحميلها كملفات Word و PDF وغيرها.</p>
         <div class="about-credit">برمجة وتطوير <b>ابراهيم الخزرجي</b></div>
         <div class="about-links">

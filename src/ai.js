@@ -2,6 +2,7 @@
 import { getSettings } from './store.js';
 
 export const PROVIDERS = {
+  free: { base: 'https://text.pollinations.ai', model: 'openai', hint: 'مجاني بالكامل بدون مفتاح — طلب واحد كل 30 ثانية تقريباً' },
   gemini: { base: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-2.5-flash', hint: 'مفتاح مجاني من aistudio.google.com/apikey' },
   openrouter: { base: 'https://openrouter.ai/api/v1', model: 'deepseek/deepseek-chat-v3.1:free', hint: 'مفتاح من openrouter.ai/keys — اختر نموذجاً ينتهي بـ :free ليكون مجانياً' },
   groq: { base: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', hint: 'مفتاح مجاني من console.groq.com/keys' },
@@ -11,9 +12,13 @@ export const PROVIDERS = {
 
 export function aiConfig() {
   const s = getSettings();
-  const p = PROVIDERS[s.provider] || PROVIDERS.gemini;
+  let provider = PROVIDERS[s.provider] ? s.provider : 'free';
+  // بدون مفتاح: يشتغل المحرك المجاني تلقائياً
+  if (provider !== 'custom' && provider !== 'free' && !(s.key || '').trim()) provider = 'free';
+  const p = PROVIDERS[provider];
+  if (provider === 'free') return { provider, key: '', model: p.model, base: p.base, free: true };
   return {
-    provider: s.provider,
+    provider,
     key: (s.key || '').trim(),
     model: (s.model || p.model).trim(),
     base: (s.provider === 'custom' ? s.baseUrl : p.base || s.baseUrl || '').replace(/\/+$/, ''),
@@ -170,11 +175,15 @@ function dedupe(list) {
  */
 export async function generate(opts) {
   const cfg = aiConfig();
-  if (!cfg.key && cfg.provider !== 'custom') {
-    const e = new Error('لم يتم إدخال مفتاح المحرك بعد — افتح الإعدادات وأدخل مفتاح Gemini المجاني');
-    e.needsKey = true; throw e;
-  }
   opts = { maxTokens: 16000, ...opts };
+  if (cfg.free) {
+    try { return await freeGenerate(cfg, opts); }
+    catch (e) {
+      if (e.name === 'AbortError') { const x = new Error('تم الإيقاف'); x.aborted = true; throw x; }
+      if (e instanceof TypeError) throw new Error('تعذر الاتصال بالمحرك المجاني — تأكد من الإنترنت، أو فعّل Gemini من الإعدادات');
+      throw e;
+    }
+  }
   try {
     return cfg.provider === 'gemini'
       ? await geminiGenerate(cfg, opts)
@@ -186,8 +195,60 @@ export async function generate(opts) {
   }
 }
 
+// ---------------- المحرك المجاني (بدون مفتاح) ----------------
+let lastFree = 0;
+const sleep = (ms, signal) => new Promise((res, rej) => {
+  const t = setTimeout(res, ms);
+  signal?.addEventListener('abort', () => { clearTimeout(t); rej(Object.assign(new Error('aborted'), { name: 'AbortError' })); });
+});
+async function freeGenerate(cfg, opts) {
+  if (opts.parts.some((p) => typeof p !== 'string')) {
+    const e = new Error('قراءة الصور وملفات PDF الممسوحة تحتاج محرك Gemini (مجاني) — فعّله من الإعدادات بخطوتين');
+    e.needsKey = true; throw e;
+  }
+  const messages = [];
+  if (opts.system) messages.push({ role: 'system', content: opts.system });
+  messages.push({ role: 'user', content: opts.parts.join('\n\n') });
+  let all = '';
+  for (let round = 0, tries = 0; round < 4 && tries < 8; tries++) {
+    // الحد المجاني: طلب واحد كل 30 ثانية تقريباً
+    const wait = lastFree + 31000 - Date.now();
+    if (wait > 0) { opts.onWait?.(Math.ceil(wait / 1000)); await sleep(wait, opts.signal); }
+    lastFree = Date.now();
+    const res = await fetch(cfg.base + '/openai', {
+      method: 'POST', signal: opts.signal,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: cfg.model, messages, stream: true, private: true, referrer: 'ibra-jamii' }),
+    });
+    if (res.status === 402 || res.status === 429) {
+      const ra = parseInt(res.headers.get('Retry-After') || '30', 10);
+      lastFree = Date.now() + (Math.max(5, ra) - 31) * 1000;
+      continue;
+    }
+    if (!res.ok) throw await failFrom(res);
+    let text = '', finish = '';
+    for await (const data of sseLines(res, opts.signal)) {
+      if (data === '[DONE]') break;
+      let j; try { j = JSON.parse(data); } catch { continue; }
+      if (j.error) throw new Error(typeof j.error === 'string' ? j.error : (j.error.message || 'خطأ من المحرك المجاني'));
+      const ch = j.choices?.[0];
+      const d = ch?.delta?.content;
+      if (d) { text += d; opts.onDelta?.(d); }
+      if (ch?.finish_reason) finish = ch.finish_reason;
+    }
+    lastFree = Date.now();
+    all += text; round++;
+    if (finish !== 'length' || opts.signal?.aborted || !text) break;
+    messages.push({ role: 'assistant', content: text });
+    messages.push({ role: 'user', content: 'أكمل الكتابة من حيث توقفت بالضبط دون تكرار ودون مقدمة.' });
+  }
+  if (!all.trim()) throw new Error('المحرك المجاني مشغول حالياً — أعد المحاولة بعد دقيقة، أو فعّل Gemini من الإعدادات');
+  return { text: all, sources: [] };
+}
+
 export async function listModels() {
   const cfg = aiConfig();
+  if (cfg.free) return [{ id: 'openai', label: 'المحرك المجاني' }];
   if (!cfg.key) throw new Error('أدخل المفتاح أولاً');
   if (cfg.provider === 'gemini') {
     const res = await fetch(`${cfg.base}/models?pageSize=200`, { headers: { 'x-goog-api-key': cfg.key } });

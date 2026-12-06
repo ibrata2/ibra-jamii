@@ -1,6 +1,6 @@
 // الإعدادات (localStorage) والمستودع (IndexedDB)
 const SKEY = 'ibra-jamii-settings';
-const DEFAULTS = { provider: 'gemini', key: '', model: 'gemini-2.5-flash', baseUrl: '', theme: 'system', font: '17', keys: {} };
+const DEFAULTS = { provider: 'free', key: '', model: '', baseUrl: '', theme: 'system', font: '17', keys: {} };
 
 function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch {} }

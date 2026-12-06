@@ -10,7 +10,7 @@ import { SITES, sitePrompt } from './sites.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const APP_VERSION = '1.2.3';
+const APP_VERSION = '1.3.0';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ============ تنبيهات ============
@@ -165,7 +165,7 @@ function resultCard(host, { title, replace = true }) {
       if (err.aborted && md) { this.partial = true; return; }
       if (err.needsKey) {
         docEl.innerHTML = `<div class="nokey">
-          <p><b>الذكاء الاصطناعي غير مفعّل بعد.</b> اختر طريقة:</p>
+          <p><b>${esc(err.message)}</b></p>
           <div class="nokey-btns">
             <button class="btn primary nk-key"><i data-icon="sparkle"></i>تفعيل مجاني بخطوتين</button>
             <button class="btn ghost nk-assist"><i data-icon="sparkle"></i>المساعد الذكي</button>
@@ -191,7 +191,7 @@ async function runJob(host, { title, type, meta, system = SYSTEM, parts, maxToke
   const card = resultCard(host, { title });
   card.status(statusText || 'جاري الكتابة...');
   try {
-    const r = await generate({ system, parts, maxTokens, grounding, signal: card.signal, onDelta: (d) => card.delta(d) });
+    const r = await generate({ system, parts, maxTokens, grounding, signal: card.signal, onDelta: (d) => card.delta(d), onWait: (n) => card.status(`المحرك المجاني: يبدأ بعد ${n} ثانية...`) });
     const md = r.text.trim();
     if (!md) throw new Error('لم يرجع المحرك أي نص — أعد المحاولة');
     const item = await putItem({ id: uid(), type, title, md, sources: r.sources || [], meta });
@@ -385,7 +385,7 @@ $('#trGo').onclick = async () => {
       if (chunks.length > 1) toast(`ترجمة الجزء ${i + 1} من ${chunks.length}`);
       const parts = [translatePrompt(from, to)];
       if (chunks[i]) parts.push(chunks[i]); else parts.push(trFileData.inline);
-      const r = await generate({ system: SYSTEM, parts, maxTokens: 30000, onDelta: (d) => { md += d; render(); } });
+      const r = await generate({ system: SYSTEM, parts, maxTokens: 30000, onDelta: (d) => { md += d; render(); }, onWait: (n) => { if (!md) out.innerHTML = `<div class="loader"><div class="spinner"></div><span>المحرك المجاني: يبدأ بعد ${n} ثانية...</span></div>`; else toast(`الجزء التالي بعد ${n} ثانية`); } });
       md = md.trimEnd() + '\n\n';
     }
     cancelAnimationFrame(raf);
@@ -485,6 +485,7 @@ function loadSettingsForm() {
 }
 function updateProviderUi() {
   const p = $('#setProvider').value;
+  $$('.needs-key').forEach((el) => el.classList.toggle('hidden', p === 'free'));
   $('#baseUrlWrap').classList.toggle('hidden', p !== 'custom');
   $('#keyHint').textContent = PROVIDERS[p].hint;
   $('#setModel').placeholder = PROVIDERS[p].model || 'اسم النموذج';
@@ -520,7 +521,7 @@ $('#testSettings').onclick = async () => {
   persistForm();
   setStatus('جاري الاختبار...');
   try {
-    const r = await generate({ parts: ['اكتب جملة واحدة قصيرة ترحب فيها بطالب جامعي.'], maxTokens: 300 });
+    const r = await generate({ parts: ['اكتب جملة واحدة قصيرة ترحب فيها بطالب جامعي.'], maxTokens: 300, onWait: (n) => setStatus(`انتظار ${n} ثانية...`) });
     setStatus('✔ يعمل: ' + r.text.trim().slice(0, 80), 'ok');
   } catch (err) { setStatus(err.message, 'err'); }
 };
@@ -533,7 +534,7 @@ if (!isElectron && !isNative) document.documentElement.classList.add('is-web');
 paintIcons();
 loadSettingsForm();
 applyTheme();
-if (!aiConfig().key && !getSettings().welcomeSeen) setTimeout(() => showWelcome(), 600);
+
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#viewer').classList.add('hidden'); });
 
 // ============ المساعد الذكي (مدمج) ============
@@ -579,10 +580,11 @@ $$('[data-open-assistant]').forEach((a) => a.addEventListener('click', (e) => { 
 // ============ تفعيل المفتاح بسهولة ============
 const KEY_URL = 'https://aistudio.google.com/apikey';
 function updateKeyStatus() {
-  const on = !!aiConfig().key;
+  const c = aiConfig();
   const el = $('#qkStatus');
-  el.className = 'qk-status ' + (on ? 'on' : 'off');
-  el.textContent = on ? '✔ مفعّل' : 'غير مفعّل';
+  el.className = 'qk-status on';
+  el.textContent = c.free ? '✔ المحرك المجاني شغّال' : c.provider === 'gemini' ? '✔ Gemini مفعّل' : '✔ محرك خاص مفعّل';
+  $('#removeKey').classList.toggle('hidden', !!c.free);
 }
 async function activateKey(raw, statusEl) {
   const key = (raw || '').trim().replace(/\s+/g, '');
@@ -706,3 +708,9 @@ if (!isElectron && !isNative) {
     document.querySelector('.install-guide.on')?.scrollIntoView({ behavior: 'smooth' });
   };
 }
+
+$('#removeKey').onclick = () => {
+  saveSettings({ provider: 'free', key: '' });
+  loadSettingsForm(); updateKeyStatus();
+  toast('رجعنا للمحرك المجاني ✔', 'ok');
+};
