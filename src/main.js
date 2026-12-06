@@ -9,7 +9,7 @@ import { saveFile, openExternal, isElectron, isNative } from './platform.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ============ تنبيهات ============

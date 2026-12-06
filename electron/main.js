@@ -15,7 +15,7 @@ function createWindow() {
     width: 1280, height: 820, minWidth: 380, minHeight: 600,
     title: 'ابرا جامعي',
     icon: path.join(__dirname, '..', 'www', 'img', 'logo.png'),
-    backgroundColor: '#0f1b3d',
+    backgroundColor: '#0a0a0a',
     show: false,
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, spellcheck: false },

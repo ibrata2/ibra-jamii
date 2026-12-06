@@ -37,7 +37,7 @@ jobs:
       - run: npm ci
       - run: npm run build:web
       - run: npx cap add android
-      - run: npx @capacitor/assets generate --android --iconBackgroundColor '#0f1b3d' --iconBackgroundColorDark '#0f1b3d' --splashBackgroundColor '#0f1b3d' --splashBackgroundColorDark '#0f1b3d'
+      - run: npx @capacitor/assets generate --android --iconBackgroundColor '#0a0a0a' --iconBackgroundColorDark '#0a0a0a' --splashBackgroundColor '#0a0a0a' --splashBackgroundColorDark '#0a0a0a'
       - run: npx cap sync android
       - name: بناء APK
         working-directory: android
@@ -66,7 +66,7 @@ jobs:
       - run: npm ci
       - run: npm run build:web
       - run: npx cap add ios
-      - run: npx @capacitor/assets generate --ios --iconBackgroundColor '#0f1b3d' --splashBackgroundColor '#0f1b3d' --splashBackgroundColorDark '#0f1b3d'
+      - run: npx @capacitor/assets generate --ios --iconBackgroundColor '#0a0a0a' --splashBackgroundColor '#0a0a0a' --splashBackgroundColorDark '#0a0a0a'
       - run: npx cap sync ios
       - name: إعدادات التطبيق (إظهار الملفات في تطبيق الملفات)
         run: |
