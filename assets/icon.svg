@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e3270"/><stop offset=".55" stop-color="#0f1b3d"/><stop offset="1" stop-color="#070d22"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dc8f"/><stop offset=".5" stop-color="#d4af37"/><stop offset="1" stop-color="#9c7a22"/></linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9e3cf"/></linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".42" r=".5"><stop offset="0" stop-color="#d4af37" stop-opacity=".35"/><stop offset="1" stop-color="#d4af37" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="228" fill="url(#bg)"/>
+  <rect width="1024" height="1024" rx="228" fill="url(#glow)"/>
+  <rect x="18" y="18" width="988" height="988" rx="212" fill="none" stroke="url(#gold)" stroke-width="10" opacity=".7"/>
+  <!-- الكتاب -->
+  <path d="M512 600 C430 548 320 532 214 548 L214 790 C320 774 430 790 512 842 Z" fill="url(#page)"/>
+  <path d="M512 600 C594 548 704 532 810 548 L810 790 C704 774 594 790 512 842 Z" fill="url(#page)"/>
+  <path d="M512 600 L512 842" stroke="#c9a84c" stroke-width="10"/>
+  <path d="M250 610 C330 600 410 612 470 640 M250 660 C330 650 410 662 470 690 M250 710 C330 700 410 712 470 740" stroke="#0f1b3d" stroke-opacity=".28" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <path d="M774 610 C694 600 614 612 554 640 M774 660 C694 650 614 662 554 690 M774 710 C694 700 614 712 554 740" stroke="#0f1b3d" stroke-opacity=".28" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <path d="M196 532 L196 806 C318 786 430 806 512 862 C594 806 706 786 828 806 L828 532" fill="none" stroke="url(#gold)" stroke-width="16" stroke-linejoin="round"/>
+  <!-- قبعة التخرج -->
+  <path d="M512 178 L860 318 L512 458 L164 318 Z" fill="url(#gold)"/>
+  <path d="M332 390 L332 482 C400 530 624 530 692 482 L692 390 L512 462 Z" fill="url(#gold)"/>
+  <path d="M512 178 L860 318 L512 458 L164 318 Z" fill="url(#sheen)"/>
+  <path d="M800 342 L800 470" stroke="url(#gold)" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="800" cy="486" r="24" fill="url(#gold)"/>
+  <rect width="1024" height="512" rx="228" fill="url(#sheen)" opacity=".5"/>
+</svg>

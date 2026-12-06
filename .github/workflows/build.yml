@@ -1,0 +1,117 @@
+name: بناء ونشر ابرا جامعي
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  NODE_VERSION: 24
+
+jobs:
+  windows:
+    name: ويندوز (exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
+      - run: npm ci
+      - run: npm run dist:win
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: 'release/*.exe' }
+
+  android:
+    name: أندرويد (apk)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - run: npm ci
+      - run: npm run build:web
+      - run: npx cap add android
+      - run: npx @capacitor/assets generate --android --iconBackgroundColor '#0f1b3d' --iconBackgroundColorDark '#0f1b3d' --splashBackgroundColor '#0f1b3d' --splashBackgroundColorDark '#0f1b3d'
+      - run: npx cap sync android
+      - name: بناء APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+      - name: توقيع APK
+        run: |
+          BT=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
+          IN=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          mkdir -p out
+          $BT/zipalign -p -f 4 "$IN" out/aligned.apk
+          VER=$(node -p "require('./package.json').version")
+          $BT/apksigner sign --ks signing/ibra-jamii.jks --ks-key-alias ibrajamii --ks-pass pass:ibraprogram2026 --key-pass pass:ibraprogram2026 --out "out/IBRA-Jamii-$VER.apk" out/aligned.apk
+          rm out/aligned.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: 'out/*.apk' }
+
+  ios:
+    name: آيفون (ipa)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
+      - run: npm ci
+      - run: npm run build:web
+      - run: npx cap add ios
+      - run: npx @capacitor/assets generate --ios --iconBackgroundColor '#0f1b3d' --splashBackgroundColor '#0f1b3d' --splashBackgroundColorDark '#0f1b3d'
+      - run: npx cap sync ios
+      - name: إعدادات التطبيق (إظهار الملفات في تطبيق الملفات)
+        run: |
+          P=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :UIFileSharingEnabled bool true" $P || /usr/libexec/PlistBuddy -c "Set :UIFileSharingEnabled true" $P
+          /usr/libexec/PlistBuddy -c "Add :LSSupportsOpeningDocumentsInPlace bool true" $P || /usr/libexec/PlistBuddy -c "Set :LSSupportsOpeningDocumentsInPlace true" $P
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName ابرا جامعي" $P || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string ابرا جامعي" $P
+      - name: بناء IPA (بدون توقيع — للتوقيع على الجهاز)
+        run: |
+          cd ios/App
+          if [ -d App.xcworkspace ]; then SRC="-workspace App.xcworkspace"; else SRC="-project App.xcodeproj"; fi
+          xcodebuild $SRC -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          VER=$(node -p "require('../../package.json').version")
+          mkdir -p ../../out && zip -qr "../../out/IBRA-Jamii-$VER.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: ios, path: 'out/*.ipa' }
+
+  release:
+    name: نشر الإصدار
+    needs: [windows, android, ios]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - id: v
+        run: echo "ver=$(node -p "require('./package.json').version")" >> $GITHUB_OUTPUT
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.ver }}-build${{ github.run_number }}
+          name: ابرا جامعي ${{ steps.v.outputs.ver }} (بناء ${{ github.run_number }})
+          make_latest: true
+          body: |
+            ## ابرا جامعي — IBRA Jamii ${{ steps.v.outputs.ver }}
+            مساعد الطالب الجامعي: تحليل الملفات، التلخيص، الترجمة، الشرح، إعادة الصياغة، عمل التقارير والبحوث.
+
+            | المنصة | الملف |
+            |---|---|
+            | ويندوز | `IBRA-Jamii-Setup-*.exe` |
+            | أندرويد | `IBRA-Jamii-*.apk` |
+            | آيفون | `IBRA-Jamii-*.ipa` (وقّعه على جهازك) |
+
+            برمجة وتطوير ابراهيم الخزرجي — https://ibraprogram.netlify.app/
+          files: dist/*

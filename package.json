@@ -1,0 +1,72 @@
+{
+  "name": "ibra-jamii",
+  "productName": "ابرا جامعي",
+  "version": "1.0.0",
+  "description": "ابرا جامعي — مساعد الطالب الجامعي: تحليل الملفات، التلخيص، الترجمة، التقارير والبحوث",
+  "author": "ابراهيم الخزرجي <ibraprogram>",
+  "homepage": "https://ibraprogram.netlify.app/",
+  "license": "MIT",
+  "main": "electron/main.js",
+  "scripts": {
+    "build:web": "node scripts/build.mjs",
+    "start": "npm run build:web && electron .",
+    "dist:win": "npm run build:web && electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "^9.1.0",
+    "@capacitor/share": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.1.0",
+    "@fontsource/cairo": "^5.3.0",
+    "@fontsource/noto-naskh-arabic": "^5.3.0",
+    "buffer": "^6.0.3",
+    "docx": "^9.16.2",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "events": "^3.3.0",
+    "html2pdf.js": "^0.14.0",
+    "jszip": "^3.10.2",
+    "mammoth": "^1.13.1",
+    "marked": "^18.4.0",
+    "mdb-reader": "^3.2.2",
+    "pdfjs-dist": "^6.5.438",
+    "process": "^0.11.10",
+    "stream-browserify": "^3.0.0",
+    "util": "^0.12.5",
+    "xlsx": "^0.18.5"
+  },
+  "build": {
+    "appId": "com.ibraprogram.jamii",
+    "productName": "IBRA Jamii",
+    "artifactName": "IBRA-Jamii-Setup-${version}.${ext}",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "electron/**",
+      "www/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ابرا جامعي",
+      "language": "1025"
+    }
+  }
+}

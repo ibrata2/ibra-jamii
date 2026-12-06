@@ -1,0 +1,8 @@
+node_modules/
+release/
+android/
+ios/
+build/
+www/app.js
+www/vendor/
+*.log

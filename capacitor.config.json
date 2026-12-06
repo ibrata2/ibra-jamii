@@ -1,0 +1,11 @@
+{
+  "appId": "com.ibraprogram.jamii",
+  "appName": "ابرا جامعي",
+  "webDir": "www",
+  "backgroundColor": "#0f1b3d",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" },
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": true, "backgroundColor": "#0f1b3d" }
+  }
+}

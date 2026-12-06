@@ -1,0 +1,495 @@
+import { paintIcons, iconSvg } from './icons.js';
+import { LANGUAGES, langName } from './languages.js';
+import { getSettings, saveSettings, putItem, allItems, deleteItem, getItem, importItems, uid } from './store.js';
+import { extractFile } from './extract.js';
+import { generate, listModels, PROVIDERS, aiConfig } from './ai.js';
+import { SYSTEM, ANALYZE_ACTIONS, analyzePrompt, reportPrompt, researchPrompt, translatePrompt } from './prompts.js';
+import { docBodyHtml, exportItem, EXPORT_FORMATS, mdToHtml } from './exporters.js';
+import { saveFile, openExternal, isElectron, isNative } from './platform.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const APP_VERSION = '1.0.0';
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ============ تنبيهات ============
+function toast(msg, kind = '') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + kind;
+  t.textContent = msg;
+  $('#toasts').appendChild(t);
+  setTimeout(() => t.remove(), kind === 'err' ? 6000 : 3200);
+}
+
+// ============ المظهر ============
+function applyTheme() {
+  const s = getSettings();
+  const dark = s.theme === 'dark' || (s.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.documentElement.style.setProperty('--result-font', (s.font || 17) + 'px');
+  $$('#themeToggle i, #themeToggle2 i').forEach((i) => { i.dataset.icon = dark ? 'sun' : 'moon'; });
+  paintIcons();
+}
+function toggleTheme() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  saveSettings({ theme: dark ? 'light' : 'dark' });
+  $('#setTheme').value = dark ? 'light' : 'dark';
+  applyTheme();
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
+
+// ============ التنقل ============
+function go(page) {
+  if (page === 'more') { $('#moreSheet').classList.remove('hidden'); return; }
+  $('#moreSheet').classList.add('hidden');
+  $$('.page').forEach((p) => p.classList.toggle('active', p.id === 'page-' + page));
+  $$('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.page === page));
+  $$('#bottomNav button').forEach((b) => b.classList.toggle('active', b.dataset.page === page || (b.dataset.page === 'more' && ['settings', 'about'].includes(page))));
+  $('.main').scrollTop = 0;
+  if (page === 'library') renderLibrary();
+}
+$$('[data-page]').forEach((b) => b.addEventListener('click', () => go(b.dataset.page)));
+$('#moreSheet').addEventListener('click', (e) => { if (e.target.id === 'moreSheet') e.target.classList.add('hidden'); });
+$('#themeToggle').addEventListener('click', toggleTheme);
+$('#themeToggle2').addEventListener('click', () => { toggleTheme(); $('#moreSheet').classList.add('hidden'); });
+
+// روابط خارجية
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[target=_blank]');
+  if (a && (isElectron || isNative)) { e.preventDefault(); openExternal(a.href); }
+});
+
+// ============ أزرار الاختيار ============
+function segValue(seg) { return seg.querySelector('button.on')?.dataset.v; }
+$$('.seg').forEach((seg) => seg.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+}));
+$$('.range').forEach((r) => {
+  const out = r.closest('.opt').querySelector('.range-val');
+  r.addEventListener('input', () => (out.textContent = r.value));
+});
+
+// ============ بطاقة النتيجة ============
+function resultCard(host, { title, replace = true }) {
+  if (replace) host.innerHTML = '';
+  const el = document.createElement('div');
+  el.className = 'result';
+  el.innerHTML = `
+    <div class="result-bar">
+      <div class="result-title"><span class="dot live"></span><span class="rt-text"></span></div>
+      <div class="result-tools">
+        <button class="btn ghost sm r-stop"><i data-icon="stop"></i>إيقاف</button>
+        <button class="btn ghost sm r-copy hidden"><i data-icon="copy"></i>نسخ</button>
+        <div class="dl-menu hidden">
+          <button class="btn primary sm r-dl"><i data-icon="download"></i>تحميل</button>
+          <div class="dl-list">${EXPORT_FORMATS.map(([f, n, x, ic]) => `<button data-f="${f}"><i data-icon="${ic}"></i>${n}<span class="ext">${x}</span></button>`).join('')}</div>
+        </div>
+      </div>
+    </div>
+    <div class="result-body"><div class="doc"><div class="loader"><div class="spinner"></div><span class="ld-text">جاري التحضير...</span></div></div></div>`;
+  el.querySelector('.rt-text').textContent = title;
+  host.prepend(el);
+  paintIcons(el);
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  const docEl = el.querySelector('.doc');
+  const ctrl = new AbortController();
+  let md = '', item = null, raf = 0;
+  el.querySelector('.r-stop').onclick = () => ctrl.abort();
+  const dl = el.querySelector('.dl-menu');
+  el.querySelector('.r-dl').onclick = (e) => { e.stopPropagation(); dl.classList.toggle('open'); };
+  document.addEventListener('click', () => dl.classList.remove('open'));
+  dl.querySelectorAll('.dl-list button').forEach((b) => b.onclick = async () => {
+    dl.classList.remove('open');
+    if (!item) return;
+    const t = b.dataset.f === 'pdf' ? '⏳ جاري تجهيز PDF...' : '⏳ جاري التجهيز...';
+    toast(t);
+    try {
+      const r = await exportItem(item, b.dataset.f);
+      if (r === 'docs') toast('تم الحفظ في مجلد Documents/IBRA Jamii', 'ok');
+      else if (r) toast('تم التحميل ✔', 'ok');
+    } catch (err) { console.error(err); toast('تعذر التصدير: ' + err.message, 'err'); }
+  });
+  el.querySelector('.r-copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(md); toast('تم النسخ ✔', 'ok'); } catch { toast('تعذر النسخ', 'err'); }
+  };
+
+  return {
+    signal: ctrl.signal,
+    status(t) { const l = el.querySelector('.ld-text'); if (l) l.textContent = t; },
+    delta(d) {
+      md += d;
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; docEl.innerHTML = mdToHtml(md); });
+    },
+    finish(it) {
+      cancelAnimationFrame(raf);
+      item = it; md = it.md;
+      docEl.innerHTML = docBodyHtml(it);
+      el.querySelector('.dot').classList.remove('live');
+      el.querySelector('.r-stop').classList.add('hidden');
+      el.querySelector('.r-copy').classList.remove('hidden');
+      dl.classList.remove('hidden');
+    },
+    fail(err) {
+      cancelAnimationFrame(raf);
+      el.querySelector('.dot').classList.remove('live');
+      el.querySelector('.dot').style.background = 'var(--danger)';
+      el.querySelector('.r-stop').classList.add('hidden');
+      if (err.aborted && md) { this.partial = true; return; }
+      docEl.innerHTML = `<p style="color:var(--danger);font-weight:700">⚠️ ${esc(err.message)}</p>${err.needsKey ? '<button class="btn primary go-set"><i data-icon="gear"></i>فتح الإعدادات</button>' : ''}`;
+      paintIcons(docEl);
+      docEl.querySelector('.go-set')?.addEventListener('click', () => go('settings'));
+    },
+    get md() { return md; },
+  };
+}
+
+async function runJob(host, { title, type, meta, system = SYSTEM, parts, maxTokens, grounding, statusText }) {
+  const card = resultCard(host, { title });
+  card.status(statusText || 'جاري الكتابة...');
+  try {
+    const r = await generate({ system, parts, maxTokens, grounding, signal: card.signal, onDelta: (d) => card.delta(d) });
+    const md = r.text.trim();
+    if (!md) throw new Error('لم يرجع المحرك أي نص — أعد المحاولة');
+    const item = await putItem({ id: uid(), type, title, md, sources: r.sources || [], meta });
+    card.finish(item);
+    return item;
+  } catch (err) {
+    console.error(err);
+    if (err.aborted && card.md.trim()) {
+      const item = await putItem({ id: uid(), type, title: title + ' (غير مكتمل)', md: card.md, sources: [], meta });
+      card.finish(item);
+      toast('تم الإيقاف وحُفظ الجزء المكتوب', '');
+      return item;
+    }
+    card.fail(err);
+    if (!err.aborted) toast(err.message, 'err');
+  }
+}
+
+// ============ تحليل الملفات ============
+let current = null; // الملف المستخرج
+const fileInput = $('#fileInput');
+const dz = $('#dropzone');
+dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('drag'); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) loadFile(fileInput.files[0]); fileInput.value = ''; });
+
+const fmtSize = (n) => n > 1048576 ? (n / 1048576).toFixed(1) + ' ميغابايت' : Math.max(1, Math.round(n / 1024)) + ' كيلوبايت';
+
+async function loadFile(file) {
+  $('#fileInfo').classList.remove('hidden');
+  $('#extractPreview').classList.add('hidden');
+  $('#fiName').textContent = file.name;
+  $('#fiMeta').textContent = 'جاري قراءة الملف...';
+  $('#fiIcon').textContent = '...';
+  current = null;
+  try {
+    const r = await extractFile(file);
+    current = r;
+    $('#fiIcon').textContent = r.kind;
+    $('#fiIcon').style.background = r.color;
+    const bits = [fmtSize(r.size)];
+    if (r.pages) bits.push(`${r.pages} ${r.pagesLabel}`);
+    if (r.text) bits.push(`${r.text.length.toLocaleString('ar')} حرف`);
+    if (r.note) bits.push(r.note);
+    $('#fiMeta').textContent = bits.join(' · ');
+    $('#fiPreviewBtn').classList.toggle('hidden', !r.text);
+    $('#extractPreview').textContent = r.text.slice(0, 20000) + (r.text.length > 20000 ? '\n...' : '');
+    toast('تمت قراءة الملف ✔ اختر ما تريد', 'ok');
+  } catch (err) {
+    $('#fiIcon').textContent = '!';
+    $('#fiIcon').style.background = 'var(--danger)';
+    $('#fiMeta').textContent = err.message;
+    toast(err.message, 'err');
+  }
+}
+$('#fiPreviewBtn').onclick = () => $('#extractPreview').classList.toggle('hidden');
+$('#fiClear').onclick = () => { current = null; $('#fileInfo').classList.add('hidden'); $('#extractPreview').classList.add('hidden'); };
+
+function sourceParts(src) {
+  const parts = [];
+  if (src.text) parts.push(`[الملف: ${src.name}]\n\n${src.text}`);
+  if (src.inline) parts.push(src.inline);
+  return parts;
+}
+
+$('#analyzeActions').addEventListener('click', async (e) => {
+  const b = e.target.closest('.action'); if (!b) return;
+  const action = b.dataset.action;
+  const pasted = $('#pasteText').value.trim();
+  const src = current || (pasted ? { name: 'نص ملصوق', text: pasted } : null);
+  if (!src) { toast('ارفع ملفاً أو الصق نصاً أولاً', 'err'); dz.scrollIntoView({ behavior: 'smooth' }); return; }
+  const lang = segValue($('#analyzeLang'));
+  const a = ANALYZE_ACTIONS[action];
+  b.classList.add('busy');
+  const big = (src.text || '').length;
+  const maxTokens = ['translate', 'rephrase'].includes(action) ? 60000 : action === 'detailed' ? 32000 : 16000;
+  await runJob($('#analyzeResult'), {
+    title: `${a.title} — ${src.name}`,
+    type: 'analyze',
+    meta: { action, lang, file: src.name },
+    parts: [analyzePrompt(action, lang, $('#analyzeNote').value.trim()), ...sourceParts(src)],
+    maxTokens,
+    statusText: big > 60000 ? 'الملف كبير — قد يستغرق دقيقة أو أكثر...' : 'جاري التحليل...',
+  });
+  b.classList.remove('busy');
+});
+
+// ============ التقارير والبحوث ============
+$$('.mini-file input').forEach((inp) => inp.addEventListener('change', async () => {
+  const info = inp.closest('.mini-file').querySelector('.mini-file-info');
+  inp._data = null;
+  if (!inp.files[0]) { info.textContent = 'لم يتم اختيار ملف'; return; }
+  info.textContent = 'جاري القراءة...';
+  try {
+    inp._data = await extractFile(inp.files[0]);
+    info.textContent = '✔ ' + inp.files[0].name + (inp._data.text ? ` (${inp._data.text.length.toLocaleString('ar')} حرف)` : '');
+  } catch (err) { info.textContent = '⚠️ ' + err.message; }
+}));
+
+function formData(form) {
+  const f = {};
+  $$('input[name], select[name], textarea[name]', form).forEach((el) => {
+    if (el.type === 'file') return;
+    f[el.name] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value.trim();
+  });
+  $$('.seg[data-name]', form).forEach((s) => (f[s.dataset.name] = segValue(s)));
+  f.sources = f.sources === 'yes';
+  const ref = form.querySelector('input[type=file]')?._data;
+  f.hasRef = !!ref;
+  return { f, ref };
+}
+
+async function submitDoc(form, type) {
+  const { f, ref } = formData(form);
+  if (!f.topic) { toast('اكتب العنوان أولاً', 'err'); return; }
+  const btn = form.querySelector('[type=submit]');
+  btn.disabled = true;
+  const grounded = f.sources && aiConfig().provider === 'gemini';
+  const prompt = type === 'report' ? reportPrompt(f, grounded) : researchPrompt(f, grounded);
+  const mult = f.lang === 'both' ? 2 : 1;
+  const maxTokens = Math.min(65000, Math.round(f.pages * 900 * mult) + 4000);
+  await runJob($(type === 'report' ? '#reportResult' : '#researchResult'), {
+    title: f.topic,
+    type,
+    meta: { ...f },
+    parts: [prompt, ...(ref ? sourceParts(ref) : [])],
+    maxTokens,
+    grounding: grounded,
+    statusText: grounded ? 'جاري البحث في المصادر والكتابة... (قد يستغرق دقيقة أو أكثر)' : 'جاري الكتابة... (قد يستغرق دقيقة أو أكثر)',
+  });
+  btn.disabled = false;
+}
+$('#reportForm').addEventListener('submit', (e) => { e.preventDefault(); submitDoc(e.target, 'report'); });
+$('#researchForm').addEventListener('submit', (e) => { e.preventDefault(); submitDoc(e.target, 'research'); });
+
+// ============ الترجمة ============
+const trFrom = $('#trFrom'), trTo = $('#trTo');
+trFrom.innerHTML = '<option value="auto">اكتشاف تلقائي</option>' + LANGUAGES.map(([c, ar, en]) => `<option value="${c}">${ar} — ${en}</option>`).join('');
+trTo.innerHTML = LANGUAGES.map(([c, ar, en]) => `<option value="${c}">${ar} — ${en}</option>`).join('');
+trFrom.value = 'auto'; trTo.value = 'ar';
+$('#trSwap').onclick = () => {
+  if (trFrom.value === 'auto') { trFrom.value = trTo.value === 'ar' ? 'en' : trTo.value; trTo.value = 'ar'; return; }
+  [trFrom.value, trTo.value] = [trTo.value, trFrom.value];
+};
+const trSource = $('#trSource');
+trSource.addEventListener('input', () => ($('#trCount').textContent = trSource.value.length.toLocaleString('ar') + ' حرف'));
+let trFileData = null, lastTr = null;
+$('#trFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  toast('جاري قراءة الملف...');
+  try {
+    trFileData = await extractFile(file);
+    trSource.value = trFileData.text || `[${file.name}] — سيُقرأ المحتوى مباشرة من الملف`;
+    trSource.dispatchEvent(new Event('input'));
+    toast('تمت قراءة الملف ✔', 'ok');
+  } catch (err) { toast(err.message, 'err'); }
+});
+trSource.addEventListener('input', () => { if (trFileData && !trSource.value.startsWith('[')) { /* تعديل يدوي */ } });
+
+function chunkText(s, size = 14000) {
+  const out = [];
+  const paras = s.split(/\n{2,}/);
+  let cur = '';
+  for (const p of paras) {
+    if ((cur + '\n\n' + p).length > size && cur) { out.push(cur); cur = p; }
+    else cur = cur ? cur + '\n\n' + p : p;
+    while (cur.length > size * 1.4) { out.push(cur.slice(0, size)); cur = cur.slice(size); }
+  }
+  if (cur.trim()) out.push(cur);
+  return out;
+}
+
+$('#trGo').onclick = async () => {
+  const text = trSource.value.trim();
+  const useInline = trFileData?.inline && text.startsWith('[');
+  if (!text) { toast('اكتب نصاً أو ارفع ملفاً', 'err'); return; }
+  const from = trFrom.value === 'auto' ? '' : `${langName(trFrom.value)[1]} (${langName(trFrom.value)[2]})`;
+  const to = `${langName(trTo.value)[1]} (${langName(trTo.value)[2]})`;
+  const out = $('#trOutput');
+  const btn = $('#trGo');
+  btn.disabled = true;
+  out.innerHTML = '<div class="loader"><div class="spinner"></div><span>جاري الترجمة...</span></div>';
+  let md = '', raf = 0;
+  const render = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; out.innerHTML = mdToHtml(md); }); };
+  try {
+    const chunks = useInline ? [null] : chunkText(text);
+    for (let i = 0; i < chunks.length; i++) {
+      if (chunks.length > 1) toast(`ترجمة الجزء ${i + 1} من ${chunks.length}`);
+      const parts = [translatePrompt(from, to)];
+      if (chunks[i]) parts.push(chunks[i]); else parts.push(trFileData.inline);
+      const r = await generate({ system: SYSTEM, parts, maxTokens: 30000, onDelta: (d) => { md += d; render(); } });
+      md = md.trimEnd() + '\n\n';
+    }
+    cancelAnimationFrame(raf);
+    out.innerHTML = mdToHtml(md);
+    const name = trFileData?.name || text.slice(0, 40).replace(/\s+/g, ' ');
+    lastTr = await putItem({ id: uid(), type: 'translate', title: `ترجمة إلى ${langName(trTo.value)[1]} — ${name}`, md: md.trim(), sources: [], meta: { from: trFrom.value, to: trTo.value } });
+    toast('تمت الترجمة ✔ وحُفظت في المستودع', 'ok');
+  } catch (err) {
+    out.innerHTML = `<p style="color:var(--danger);font-weight:700">⚠️ ${esc(err.message)}</p>`;
+    toast(err.message, 'err');
+  }
+  btn.disabled = false;
+};
+$('#trCopy').onclick = async () => {
+  const t = lastTr?.md || $('#trOutput').innerText;
+  try { await navigator.clipboard.writeText(t); toast('تم النسخ ✔', 'ok'); } catch { toast('تعذر النسخ', 'err'); }
+};
+$('#trSave').onclick = () => { if (!lastTr) { toast('لا توجد ترجمة بعد', 'err'); return; } openViewer(lastTr); };
+
+// ============ المستودع ============
+const TYPE_NAME = { report: 'تقرير', research: 'بحث', translate: 'ترجمة', analyze: 'تحليل' };
+let libFilter = 'all';
+$('#libFilter').addEventListener('click', (e) => {
+  const c = e.target.closest('.chip'); if (!c) return;
+  libFilter = c.dataset.v;
+  $$('#libFilter .chip').forEach((x) => x.classList.toggle('on', x === c));
+  renderLibrary();
+});
+$('#libSearch').addEventListener('input', () => renderLibrary());
+
+async function renderLibrary() {
+  const q = $('#libSearch').value.trim().toLowerCase();
+  const items = (await allItems()).filter((it) => (libFilter === 'all' || it.type === libFilter) && (!q || (it.title + ' ' + it.md).toLowerCase().includes(q)));
+  const grid = $('#libGrid');
+  if (!items.length) {
+    grid.innerHTML = `<div class="empty"><i data-icon="archive"></i><p>${q ? 'لا توجد نتائج' : 'المستودع فارغ — كل ما تنشئه يُحفظ هنا تلقائياً'}</p></div>`;
+    paintIcons(grid); return;
+  }
+  grid.innerHTML = items.map((it) => `
+    <div class="lib-card" data-id="${it.id}">
+      <div class="lib-meta"><span class="badge">${TYPE_NAME[it.type] || ''}</span><span>${new Date(it.createdAt).toLocaleDateString('ar-IQ')}</span></div>
+      <h4>${esc(it.title)}</h4>
+      <p>${esc(it.md.replace(/[#*>|`_-]/g, ' ').slice(0, 220))}</p>
+      <div class="lib-meta"><span>${it.md.length.toLocaleString('ar')} حرف</span>
+        <button class="btn ghost sm icon-only lib-del" title="حذف"><i data-icon="trash"></i></button></div>
+    </div>`).join('');
+  paintIcons(grid);
+}
+$('#libGrid').addEventListener('click', async (e) => {
+  const card = e.target.closest('.lib-card'); if (!card) return;
+  const id = card.dataset.id;
+  if (e.target.closest('.lib-del')) {
+    e.stopPropagation();
+    if (confirm('حذف هذا العنصر من المستودع نهائياً؟')) { await deleteItem(id); renderLibrary(); toast('تم الحذف'); }
+    return;
+  }
+  openViewer(await getItem(id));
+});
+
+function openViewer(item) {
+  $('#viewerTitle').textContent = item.title;
+  const body = $('#viewerBody');
+  body.innerHTML = '';
+  const c = resultCard(body, { title: TYPE_NAME[item.type] || 'مستند' });
+  c.finish(item);
+  $('#viewer').classList.remove('hidden');
+}
+$('#viewerClose').onclick = () => $('#viewer').classList.add('hidden');
+$('#viewer').addEventListener('click', (e) => { if (e.target.id === 'viewer') e.target.classList.add('hidden'); });
+
+$('#libBackup').onclick = async () => {
+  const items = await allItems();
+  const blob = new Blob([JSON.stringify({ app: 'ibra-jamii', version: APP_VERSION, items }, null, 1)], { type: 'application/json' });
+  await saveFile(blob, `IBRA Jamii backup ${new Date().toISOString().slice(0, 10)}.json`);
+};
+$('#libRestore').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    await importItems(j.items || []);
+    toast(`تم استرجاع ${(j.items || []).length} عنصر ✔`, 'ok');
+    renderLibrary();
+  } catch { toast('ملف النسخة الاحتياطية غير صالح', 'err'); }
+});
+
+// ============ الإعدادات ============
+function loadSettingsForm() {
+  const s = getSettings();
+  $('#setProvider').value = s.provider;
+  $('#setKey').value = (s.keys && s.keys[s.provider]) || s.key || '';
+  $('#setModel').value = s.model || PROVIDERS[s.provider].model;
+  $('#setBaseUrl').value = s.baseUrl || '';
+  $('#setTheme').value = s.theme;
+  $('#setFont').value = s.font;
+  updateProviderUi();
+}
+function updateProviderUi() {
+  const p = $('#setProvider').value;
+  $('#baseUrlWrap').classList.toggle('hidden', p !== 'custom');
+  $('#keyHint').textContent = PROVIDERS[p].hint;
+  $('#setModel').placeholder = PROVIDERS[p].model || 'اسم النموذج';
+}
+$('#setProvider').addEventListener('change', () => {
+  const s = getSettings();
+  const p = $('#setProvider').value;
+  $('#setKey').value = (s.keys && s.keys[p]) || '';
+  $('#setModel').value = PROVIDERS[p].model;
+  $('#modelList').innerHTML = '';
+  updateProviderUi();
+});
+function persistForm() {
+  const p = $('#setProvider').value;
+  const key = $('#setKey').value.trim();
+  const s = getSettings();
+  return saveSettings({ provider: p, key, model: $('#setModel').value.trim() || PROVIDERS[p].model, baseUrl: $('#setBaseUrl').value.trim(), keys: { ...(s.keys || {}), [p]: key } });
+}
+$('#saveSettings').onclick = () => { persistForm(); setStatus('تم الحفظ ✔', 'ok'); };
+$('#toggleKey').onclick = () => { const k = $('#setKey'); k.type = k.type === 'password' ? 'text' : 'password'; };
+function setStatus(t, k) { const s = $('#setStatus'); s.textContent = t; s.className = 'status-text ' + (k || ''); }
+$('#loadModels').onclick = async () => {
+  persistForm();
+  setStatus('جاري جلب النماذج...');
+  try {
+    const list = await listModels();
+    $('#modelList').innerHTML = list.map((m) => `<option value="${esc(m.id)}">${esc(m.label)}</option>`).join('');
+    setStatus(`تم جلب ${list.length} نموذج — اضغط على خانة النموذج للاختيار`, 'ok');
+    $('#setModel').value = ''; $('#setModel').focus();
+  } catch (err) { setStatus(err.message, 'err'); }
+};
+$('#testSettings').onclick = async () => {
+  persistForm();
+  setStatus('جاري الاختبار...');
+  try {
+    const r = await generate({ parts: ['اكتب جملة واحدة قصيرة ترحب فيها بطالب جامعي.'], maxTokens: 300 });
+    setStatus('✔ يعمل: ' + r.text.trim().slice(0, 80), 'ok');
+  } catch (err) { setStatus(err.message, 'err'); }
+};
+$('#setTheme').addEventListener('change', () => { saveSettings({ theme: $('#setTheme').value }); applyTheme(); });
+$('#setFont').addEventListener('change', () => { saveSettings({ font: $('#setFont').value }); applyTheme(); });
+
+// ============ بدء التشغيل ============
+$('#appVersion').textContent = APP_VERSION;
+paintIcons();
+loadSettingsForm();
+applyTheme();
+if (!aiConfig().key) {
+  setTimeout(() => toast('أهلاً بك 👋 ابدأ بإدخال مفتاح Gemini المجاني من الإعدادات'), 800);
+}
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#viewer').classList.add('hidden'); });
