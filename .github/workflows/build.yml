@@ -44,8 +44,12 @@ jobs:
         run: |
           chmod +x gradlew
           set +e
-          ./gradlew assembleRelease --no-daemon > gradle.log 2>&1
-          code=$?
+          for i in 1 2 3; do
+            ./gradlew assembleRelease --no-daemon > gradle.log 2>&1
+            code=$?
+            [ $code -eq 0 ] && break
+            echo "محاولة $i فشلت — إعادة بعد 20 ثانية"; sleep 20
+          done
           tail -n 80 gradle.log
           if [ $code -ne 0 ]; then
             grep -E "error:|What went wrong|Could not|FAILURE|> " gradle.log | head -n 25 | while IFS= read -r l; do echo "::error::$l"; done
@@ -93,25 +97,6 @@ jobs:
           mkdir -p ../../out && zip -qr "../../out/IBRA-Jamii-$VER.ipa" Payload
       - uses: actions/upload-artifact@v4
         with: { name: ios, path: 'out/*.ipa' }
-
-  web:
-    name: نسخة الويب (أون لاين)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
-      - run: npm ci
-      - run: npm run build:web
-      - run: touch www/.nojekyll
-      - uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./www
-          publish_branch: gh-pages
-          force_orphan: true
-          user_name: 'ibra-bot'
-          user_email: 'ibra-bot@users.noreply.github.com'
 
   release:
     name: نشر الإصدار
