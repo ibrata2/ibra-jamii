@@ -10,7 +10,7 @@ import { SITES, sitePrompt } from './sites.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const APP_VERSION = '1.2.2';
+const APP_VERSION = '1.2.3';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ============ تنبيهات ============
@@ -537,7 +537,7 @@ if (!aiConfig().key && !getSettings().welcomeSeen) setTimeout(() => showWelcome(
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#viewer').classList.add('hidden'); });
 
 // ============ المساعد الذكي (مدمج) ============
-const ASSISTANT_URL = 'https://perchance.org/4cisyq18vk';
+const ASSISTANT_URL = 'https://perchance.org/ibra-jamii';
 async function openAssistantNative() {
   if (isElectron) return window.ibraNative.openWindow(ASSISTANT_URL, 'المساعد الذكي — ابرا جامعي');
   if (isNative) return openAssistantWindow(ASSISTANT_URL);
