@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0c">
+<title>ابرا جامعي</title>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/doc.css">
+</head>
+<body>
+<div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<div class="shell">
+  <!-- الشريط الجانبي -->
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="img/logo.png" alt="" class="brand-logo">
+      <div>
+        <div class="brand-name">ابرا جامعي</div>
+        <div class="brand-sub">IBRA Jamii · مساعدك الأكاديمي</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <button class="nav-btn active" data-page="analyze"><i data-icon="file"></i><span>تحليل الملفات</span></button>
+      <button class="nav-btn" data-page="assistant"><i data-icon="sparkle"></i><span>المساعد الذكي</span></button>
+      <button class="nav-btn" data-page="reports"><i data-icon="report"></i><span>عمل تقارير</span></button>
+      <button class="nav-btn" data-page="research"><i data-icon="book"></i><span>عمل بحث</span></button>
+      <button class="nav-btn" data-page="translate"><i data-icon="globe"></i><span>الترجمة</span></button>
+      <button class="nav-btn" data-page="library"><i data-icon="archive"></i><span>المستودع</span></button>
+      <button class="nav-btn" data-page="sites"><i data-icon="bulb"></i><span>مواقع ذكاء مجانية</span></button>
+      <div class="nav-sep"></div>
+      <button class="nav-btn" data-page="settings"><i data-icon="gear"></i><span>الإعدادات</span></button>
+      <button class="nav-btn" data-page="about"><i data-icon="info"></i><span>حول</span></button>
+    </nav>
+    <a class="web-only btn primary dl-app" href="https://ibraprogram.netlify.app/" target="_blank" rel="noopener"><i data-icon="download"></i>حمّل التطبيق</a>
+    <div class="sidebar-foot">
+      <button class="theme-toggle" id="themeToggle" title="تبديل المظهر"><i data-icon="moon"></i><span id="themeLabel">المظهر</span></button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- ===== تحليل الملفات ===== -->
+    <section class="page active" id="page-analyze">
+      <header class="page-head">
+        <div>
+          <h1>تحليل الملفات</h1>
+          <p>ارفع أي ملف كتابي — PDF، Word، Excel، Access، PowerPoint، صورة أو نص — واختر ما تريد</p>
+        </div>
+      </header>
+
+      <div class="card">
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" hidden>
+          <div class="dz-icon"><i data-icon="upload"></i></div>
+          <div class="dz-title">اسحب الملف هنا أو اضغط للاختيار</div>
+          <div class="dz-types">
+            <span>PDF</span><span>Word</span><span>Excel</span><span>Access</span><span>PowerPoint</span><span>صور</span><span>TXT</span><span>RTF</span><span>ODT</span>
+          </div>
+        </label>
+
+        <div class="file-info hidden" id="fileInfo">
+          <div class="fi-icon" id="fiIcon">PDF</div>
+          <div class="fi-body">
+            <div class="fi-name" id="fiName"></div>
+            <div class="fi-meta" id="fiMeta"></div>
+          </div>
+          <button class="btn ghost sm" id="fiPreviewBtn"><i data-icon="eye"></i>عرض النص</button>
+          <button class="btn ghost sm icon-only" id="fiClear" title="إزالة"><i data-icon="x"></i></button>
+        </div>
+        <pre class="extract-preview hidden" id="extractPreview"></pre>
+
+        <details class="paste-box">
+          <summary><i data-icon="pen"></i> أو الصق النص مباشرة</summary>
+          <textarea id="pasteText" rows="6" placeholder="الصق المحاضرة أو الفقرة هنا..."></textarea>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="row-between wrap">
+          <div class="field-label">لغة النتيجة</div>
+          <div class="seg" data-name="lang" id="analyzeLang">
+            <button data-v="ar" class="on">عربي</button>
+            <button data-v="en">English</button>
+            <button data-v="both">الاثنين</button>
+          </div>
+        </div>
+        <div class="actions-grid" id="analyzeActions">
+          <button class="action" data-action="summarize"><i data-icon="list"></i><b>تلخيص</b><small>أهم النقاط بإيجاز</small></button>
+          <button class="action" data-action="translate"><i data-icon="globe"></i><b>ترجمة</b><small>إلى لغة النتيجة</small></button>
+          <button class="action" data-action="rephrase"><i data-icon="refresh"></i><b>إعادة صياغة</b><small>بأسلوب أكاديمي جديد</small></button>
+          <button class="action" data-action="detailed"><i data-icon="book"></i><b>شرح مفصل</b><small>شرح عميق مع أمثلة</small></button>
+          <button class="action" data-action="simple"><i data-icon="bulb"></i><b>شرح مبسط</b><small>بأسهل أسلوب ممكن</small></button>
+          <button class="action" data-action="quiz"><i data-icon="check"></i><b>أسئلة مراجعة</b><small>أسئلة وأجوبة للامتحان</small></button>
+        </div>
+        <input type="text" class="input" id="analyzeNote" placeholder="ملاحظة إضافية (اختياري) — مثال: ركّز على الفصل الثاني">
+      </div>
+
+      <div class="result-host" id="analyzeResult"></div>
+    </section>
+
+    <!-- ===== المساعد الذكي ===== -->
+    <section class="page page-full" id="page-assistant">
+      <div class="assistant-card">
+        <div class="assistant-head">
+          <div class="ah-title"><img src="img/logo.png" alt=""><div><b>المساعد الذكي</b><small>اسأل، اطلب بحث أو شرح أو تلخيص</small></div></div>
+          <button class="btn ghost sm" id="assistantReload" title="إعادة تحميل"><i data-icon="refresh"></i>تحديث</button>
+        </div>
+        <div class="assistant-body" id="assistantBody"></div>
+      </div>
+    </section>
+
+    <!-- ===== التقارير ===== -->
+    <section class="page" id="page-reports">
+      <header class="page-head">
+        <div>
+          <h1>عمل تقارير</h1>
+          <p>تقرير جامعي كامل مع صفحة غلاف جاهزة للطباعة والتسليم</p>
+        </div>
+      </header>
+      <form class="card form-grid" id="reportForm" autocomplete="off">
+        <label class="span2">عنوان أو موضوع التقرير <em>*</em>
+          <input class="input" name="topic" required placeholder="مثال: الطاقة المتجددة في العراق">
+        </label>
+        <label>اسم الطالب<input class="input" name="student" placeholder="اسمك الكامل"></label>
+        <label>المرحلة<input class="input" name="stage" placeholder="مثال: المرحلة الثالثة"></label>
+        <label>الجامعة<input class="input" name="university" placeholder="مثال: جامعة بغداد"></label>
+        <label>الكلية<input class="input" name="college" placeholder="مثال: كلية الهندسة"></label>
+        <label>القسم<input class="input" name="department" placeholder="مثال: قسم الهندسة الكهربائية"></label>
+        <label>المادة<input class="input" name="subject" placeholder="اسم المادة"></label>
+        <label class="span2">إشراف الأستاذ/ة<input class="input" name="supervisor" placeholder="اسم الأستاذ المشرف (اختياري)"></label>
+
+        <div class="span2 opts">
+          <div class="opt"><span class="field-label">اللغة</span>
+            <div class="seg" data-name="lang"><button type="button" data-v="ar" class="on">عربي</button><button type="button" data-v="en">English</button><button type="button" data-v="both">الاثنين</button></div>
+          </div>
+          <div class="opt"><span class="field-label">المصادر</span>
+            <div class="seg" data-name="sources"><button type="button" data-v="yes" class="on">متضمن المصادر</button><button type="button" data-v="no">بدون مصادر</button></div>
+          </div>
+          <div class="opt"><span class="field-label">عدد الصفحات تقريباً: <b class="range-val">5</b></span>
+            <input type="range" name="pages" min="2" max="20" value="5" class="range">
+          </div>
+          <div class="opt"><span class="field-label">نمط التوثيق</span>
+            <select class="input" name="style"><option>APA</option><option>MLA</option><option>Harvard</option><option>Chicago</option><option>IEEE</option></select>
+          </div>
+        </div>
+
+        <label class="span2">ملف مرجعي (اختياري) — يُبنى التقرير عليه
+          <div class="mini-file"><label class="btn ghost sm"><input type="file" name="refFile" hidden><i data-icon="upload"></i>اختيار ملف</label><span class="mini-file-info">لم يتم اختيار ملف</span></div>
+        </label>
+        <label class="span2">ملاحظات للمحتوى (اختياري)
+          <textarea class="input" name="notes" rows="3" placeholder="مثال: أضف جدولاً للمقارنة، وركز على الجانب الاقتصادي"></textarea>
+        </label>
+        <div class="span2 form-actions">
+          <button class="btn primary lg" type="submit"><i data-icon="sparkle"></i>إنشاء التقرير</button>
+        </div>
+      </form>
+      <div class="result-host" id="reportResult"></div>
+    </section>
+
+    <!-- ===== البحوث ===== -->
+    <section class="page" id="page-research">
+      <header class="page-head">
+        <div>
+          <h1>عمل بحث</h1>
+          <p>بحث أكاديمي منهجي: ملخص، مقدمة، مباحث، نتائج، توصيات ومصادر</p>
+        </div>
+      </header>
+      <form class="card form-grid" id="researchForm" autocomplete="off">
+        <label class="span2">عنوان البحث <em>*</em>
+          <input class="input" name="topic" required placeholder="مثال: أثر الذكاء الاصطناعي على التعليم الجامعي">
+        </label>
+        <label>نوع البحث
+          <select class="input" name="kind">
+            <option value="term">بحث فصلي</option>
+            <option value="grad">بحث تخرج</option>
+            <option value="paper">ورقة علمية (مقالة)</option>
+            <option value="review">مراجعة أدبيات</option>
+          </select>
+        </label>
+        <label>المنهج
+          <select class="input" name="method">
+            <option value="auto">يختاره التطبيق حسب الموضوع</option>
+            <option value="descriptive">الوصفي التحليلي</option>
+            <option value="historical">التاريخي</option>
+            <option value="experimental">التجريبي</option>
+            <option value="comparative">المقارن</option>
+            <option value="survey">المسحي</option>
+          </select>
+        </label>
+        <label>اسم الطالب<input class="input" name="student" placeholder="اسمك الكامل"></label>
+        <label>المرحلة<input class="input" name="stage" placeholder="مثال: المرحلة الرابعة"></label>
+        <label>الجامعة<input class="input" name="university" placeholder="مثال: الجامعة المستنصرية"></label>
+        <label>الكلية<input class="input" name="college"></label>
+        <label>القسم<input class="input" name="department"></label>
+        <label>إشراف الأستاذ/ة<input class="input" name="supervisor"></label>
+
+        <div class="span2 opts">
+          <div class="opt"><span class="field-label">اللغة</span>
+            <div class="seg" data-name="lang"><button type="button" data-v="ar" class="on">عربي</button><button type="button" data-v="en">English</button><button type="button" data-v="both">الاثنين</button></div>
+          </div>
+          <div class="opt"><span class="field-label">المصادر</span>
+            <div class="seg" data-name="sources"><button type="button" data-v="yes" class="on">متضمن المصادر</button><button type="button" data-v="no">بدون مصادر</button></div>
+          </div>
+          <div class="opt"><span class="field-label">عدد الصفحات تقريباً: <b class="range-val">10</b></span>
+            <input type="range" name="pages" min="4" max="30" value="10" class="range">
+          </div>
+          <div class="opt"><span class="field-label">نمط التوثيق</span>
+            <select class="input" name="style"><option>APA</option><option>MLA</option><option>Harvard</option><option>Chicago</option><option>IEEE</option></select>
+          </div>
+        </div>
+        <div class="span2 checks">
+          <label class="check"><input type="checkbox" name="abstract" checked><span>ملخص البحث (Abstract)</span></label>
+          <label class="check"><input type="checkbox" name="keywords" checked><span>الكلمات المفتاحية</span></label>
+          <label class="check"><input type="checkbox" name="toc" checked><span>فهرس المحتويات</span></label>
+          <label class="check"><input type="checkbox" name="recs" checked><span>النتائج والتوصيات</span></label>
+          <label class="check"><input type="checkbox" name="dedication"><span>الإهداء والشكر</span></label>
+        </div>
+        <label class="span2">ملف مرجعي (اختياري)
+          <div class="mini-file"><label class="btn ghost sm"><input type="file" name="refFile" hidden><i data-icon="upload"></i>اختيار ملف</label><span class="mini-file-info">لم يتم اختيار ملف</span></div>
+        </label>
+        <label class="span2">ملاحظات للمحتوى (اختياري)
+          <textarea class="input" name="notes" rows="3" placeholder="مثال: قسّم البحث إلى ثلاثة مباحث، وأضف أمثلة من العراق"></textarea>
+        </label>
+        <div class="span2 form-actions">
+          <button class="btn primary lg" type="submit"><i data-icon="sparkle"></i>إنشاء البحث</button>
+        </div>
+      </form>
+      <div class="result-host" id="researchResult"></div>
+    </section>
+
+    <!-- ===== الترجمة ===== -->
+    <section class="page" id="page-translate">
+      <header class="page-head">
+        <div>
+          <h1>الترجمة</h1>
+          <p>ترجمة من وإلى جميع اللغات — نص أو ملف كامل</p>
+        </div>
+      </header>
+      <div class="card">
+        <div class="tr-bar">
+          <select class="input" id="trFrom"></select>
+          <button class="btn ghost icon-only swap" id="trSwap" title="تبديل"><i data-icon="swap"></i></button>
+          <select class="input" id="trTo"></select>
+        </div>
+        <div class="tr-panes">
+          <div class="tr-pane">
+            <textarea id="trSource" placeholder="اكتب أو الصق النص هنا..."></textarea>
+            <div class="tr-pane-foot">
+              <label class="btn ghost sm"><input type="file" id="trFile" hidden><i data-icon="upload"></i>ترجمة ملف</label>
+              <span class="muted" id="trCount">0 حرف</span>
+            </div>
+          </div>
+          <div class="tr-pane out">
+            <div id="trOutput" class="tr-output doc" dir="auto"><span class="muted">الترجمة ستظهر هنا</span></div>
+            <div class="tr-pane-foot">
+              <button class="btn ghost sm" id="trCopy"><i data-icon="copy"></i>نسخ</button>
+              <button class="btn ghost sm" id="trSave"><i data-icon="download"></i>تحميل</button>
+            </div>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn primary lg" id="trGo"><i data-icon="globe"></i>ترجم الآن</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== المستودع ===== -->
+    <section class="page" id="page-library">
+      <header class="page-head">
+        <div>
+          <h1>المستودع</h1>
+          <p>كل التقارير والبحوث والترجمات والملخصات محفوظة هنا تلقائياً</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn ghost sm" id="libBackup"><i data-icon="download"></i>نسخة احتياطية</button>
+          <label class="btn ghost sm"><input type="file" id="libRestore" accept=".json" hidden><i data-icon="upload"></i>استرجاع</label>
+        </div>
+      </header>
+      <div class="card lib-tools">
+        <input class="input" id="libSearch" placeholder="ابحث في المستودع...">
+        <div class="chips" id="libFilter">
+          <button class="chip on" data-v="all">الكل</button>
+          <button class="chip" data-v="report">تقارير</button>
+          <button class="chip" data-v="research">بحوث</button>
+          <button class="chip" data-v="translate">ترجمات</button>
+          <button class="chip" data-v="analyze">تحليلات</button>
+        </div>
+      </div>
+      <div class="lib-grid" id="libGrid"></div>
+    </section>
+
+    <!-- ===== مواقع ذكاء مجانية ===== -->
+    <section class="page" id="page-sites">
+      <header class="page-head">
+        <div>
+          <h1>مواقع ذكاء مجانية</h1>
+          <p>تشتغل بدون أي مفتاح — للبحوث، الشرح، إعادة الصياغة، وإزالة آثار الذكاء الاصطناعي</p>
+        </div>
+      </header>
+      <div class="card tip-card">
+        <i data-icon="bulb"></i>
+        <div><b>نصيحة:</b> اختر المهمة من «ماذا تريد من الموقع؟» ثم اضغط على أي موقع — التطبيق ينسخ طلبك جاهزاً (مع نص الملف المرفوع بصفحة التحليل)، وبس تلصقه بالموقع.</div>
+      </div>
+      <div class="sites-prompt card">
+        <div class="field-label">ماذا تريد من الموقع؟</div>
+        <div class="chips" id="sitesTask">
+          <button class="chip on" data-v="">فتح فقط</button>
+          <button class="chip" data-v="research">كتابة بحث</button>
+          <button class="chip" data-v="report">كتابة تقرير</button>
+          <button class="chip" data-v="summarize">تلخيص الملف</button>
+          <button class="chip" data-v="humanize">إزالة آثار الذكاء</button>
+          <button class="chip" data-v="rephrase">إعادة صياغة</button>
+        </div>
+        <input class="input" id="sitesTopic" placeholder="عنوان البحث أو التقرير (لخيار البحث والتقرير)">
+      </div>
+      <div id="sitesGrid"></div>
+    </section>
+
+    <!-- ===== الإعدادات ===== -->
+    <section class="page" id="page-settings">
+      <header class="page-head">
+        <div>
+          <h1>الإعدادات</h1>
+          <p>ربط محرك الذكاء الاصطناعي — مرة واحدة فقط</p>
+        </div>
+      </header>
+      <div class="card quick-key">
+        <div class="qk-status" id="qkStatus"></div>
+        <h3>تفعيل الذكاء الاصطناعي بخطوتين — مجاناً</h3>
+        <div class="qk-steps">
+          <div class="qk-step">
+            <span class="qk-num">1</span>
+            <div><b>احصل على مفتاحك المجاني</b><small>تفتح صفحة Google، سجّل بحساب Gmail واضغط <b dir="ltr">Create API key</b> ثم <b dir="ltr">Copy</b></small></div>
+            <button class="btn primary" type="button" data-open-key><i data-icon="globe"></i>افتح صفحة المفتاح</button>
+          </div>
+          <div class="qk-step">
+            <span class="qk-num">2</span>
+            <div><b>ارجع للتطبيق والصق المفتاح</b><small>يتفعّل ويتحفظ تلقائياً</small></div>
+            <button class="btn primary" type="button" data-paste-key><i data-icon="copy"></i>لصق المفتاح وتفعيله</button>
+          </div>
+        </div>
+        <p class="muted small">المفتاح يُحفظ على جهازك فقط. ما عندك مفتاح؟ استخدم <a href="#" data-open-assistant>المساعد الذكي</a>.</p>
+      </div>
+      <details class="card adv">
+      <summary><i data-icon="gear"></i> إعدادات متقدمة (تغيير المحرك أو النموذج)</summary>
+      <div class="form-grid" style="margin-top:14px">
+        <label class="span2">المحرك
+          <select class="input" id="setProvider">
+            <option value="gemini">Google Gemini — مجاني ويقرأ الصور وملفات PDF الممسوحة (موصى به)</option>
+            <option value="openrouter">OpenRouter — نماذج مجانية متعددة</option>
+            <option value="groq">Groq — سريع جداً ومجاني</option>
+            <option value="openai">OpenAI</option>
+            <option value="custom">مزوّد آخر متوافق مع OpenAI</option>
+          </select>
+        </label>
+        <label class="span2" id="baseUrlWrap">عنوان الخادم (Base URL)
+          <input class="input ltr" id="setBaseUrl" placeholder="https://.../v1">
+        </label>
+        <label class="span2">مفتاح API
+          <div class="input-row">
+            <input class="input ltr" id="setKey" type="password" placeholder="الصق المفتاح هنا">
+            <button class="btn ghost icon-only" id="toggleKey" type="button" title="إظهار"><i data-icon="eye"></i></button>
+          </div>
+          <small class="hint" id="keyHint"></small>
+        </label>
+        <label class="span2">النموذج
+          <div class="input-row">
+            <input class="input ltr" id="setModel" list="modelList" placeholder="gemini-2.5-flash">
+            <datalist id="modelList"></datalist>
+            <button class="btn ghost" id="loadModels" type="button"><i data-icon="refresh"></i>جلب النماذج</button>
+          </div>
+        </label>
+        <div class="span2 form-actions start">
+          <button class="btn primary" id="saveSettings" type="button"><i data-icon="check"></i>حفظ</button>
+          <button class="btn ghost" id="testSettings" type="button"><i data-icon="sparkle"></i>اختبار الاتصال</button>
+          <span class="status-text" id="setStatus"></span>
+        </div>
+      </div>
+      </details>
+      <div class="card form-grid">
+        <label>المظهر
+          <select class="input" id="setTheme">
+            <option value="system">تلقائي — حسب الجهاز</option>
+            <option value="light">فاتح</option>
+            <option value="dark">داكن</option>
+          </select>
+        </label>
+        <label>حجم خط النتائج
+          <select class="input" id="setFont">
+            <option value="15">صغير</option>
+            <option value="17" selected>متوسط</option>
+            <option value="19">كبير</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <!-- ===== حول ===== -->
+    <section class="page" id="page-about">
+      <div class="about">
+        <img src="img/logo.png" alt="" class="about-logo">
+        <h1>ابرا جامعي</h1>
+        <p class="about-ver">IBRA Jamii · الإصدار <span id="appVersion">1.2.0</span></p>
+        <p class="about-desc">مساعد الطالب الجامعي: تحليل الملفات، التلخيص، الشرح، إعادة الصياغة، الترجمة، وعمل التقارير والبحوث وتحميلها كملفات Word و PDF وغيرها.</p>
+        <div class="about-credit">برمجة وتطوير <b>ابراهيم الخزرجي</b></div>
+        <div class="about-links">
+          <a class="btn primary" href="https://ibraprogram.netlify.app/" target="_blank" rel="noopener"><i data-icon="globe"></i>موقع تطبيقاتي</a>
+          <a class="btn ghost" href="https://t.me/ibraprogram" target="_blank" rel="noopener"><i data-icon="send"></i>تيليكرام</a>
+          <a class="btn ghost" href="https://www.tiktok.com/@ibraprogram" target="_blank" rel="noopener"><i data-icon="music"></i>تيك توك ibraprogram</a>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- شريط التنقل للموبايل -->
+<nav class="bottom-nav" id="bottomNav">
+  <button data-page="analyze" class="active"><i data-icon="file"></i><span>تحليل</span></button>
+  <button data-page="reports"><i data-icon="report"></i><span>تقارير</span></button>
+  <button data-page="research"><i data-icon="book"></i><span>بحوث</span></button>
+  <button data-page="translate"><i data-icon="globe"></i><span>ترجمة</span></button>
+  <button data-page="assistant"><i data-icon="sparkle"></i><span>المساعد</span></button>
+  <button data-page="more"><i data-icon="menu"></i><span>المزيد</span></button>
+</nav>
+<div class="sheet hidden" id="moreSheet">
+  <div class="sheet-panel">
+    <button data-page="library"><i data-icon="archive"></i>المستودع</button>
+    <button data-page="sites"><i data-icon="bulb"></i>مواقع ذكاء مجانية</button>
+    <button data-page="settings"><i data-icon="gear"></i>الإعدادات</button>
+    <button data-page="about"><i data-icon="info"></i>حول</button>
+    <button id="themeToggle2"><i data-icon="moon"></i><span id="themeLabel2">تبديل المظهر</span></button>
+  </div>
+</div>
+
+<!-- عارض عناصر المستودع -->
+<div class="modal hidden" id="viewer">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <h3 id="viewerTitle"></h3>
+      <button class="btn ghost icon-only" id="viewerClose"><i data-icon="x"></i></button>
+    </div>
+    <div class="modal-body" id="viewerBody"></div>
+  </div>
+</div>
+
+<!-- نافذة الترحيب والتفعيل -->
+<div class="modal hidden" id="welcome">
+  <div class="modal-panel welcome-panel">
+    <img src="img/logo.png" alt="" class="w-logo">
+    <h2>أهلاً بك في ابرا جامعي 🎓</h2>
+    <p>حتى تشتغل كل الخدمات، فعّل الذكاء الاصطناعي المجاني بخطوتين:</p>
+    <div class="qk-steps">
+      <div class="qk-step">
+        <span class="qk-num">1</span>
+        <div><b>احصل على مفتاحك المجاني</b><small>سجّل بحساب Gmail واضغط <b dir="ltr">Create API key</b> ثم انسخه</small></div>
+        <button class="btn primary" type="button" data-open-key><i data-icon="globe"></i>افتح صفحة المفتاح</button>
+      </div>
+      <div class="qk-step">
+        <span class="qk-num">2</span>
+        <div><b>ارجع هنا والصقه</b><small>يتفعّل تلقائياً</small></div>
+        <button class="btn primary" type="button" data-paste-key><i data-icon="copy"></i>لصق المفتاح وتفعيله</button>
+      </div>
+    </div>
+    <div class="input-row w-manual">
+      <input class="input ltr" id="welcomeKey" placeholder="أو الصق المفتاح يدوياً هنا (يبدأ بـ AIza)">
+      <button class="btn ghost" id="welcomeSave" type="button">تفعيل</button>
+    </div>
+    <div class="status-text" id="welcomeStatus"></div>
+    <div class="w-foot">
+      <button class="btn ghost" id="welcomeSkip" type="button">لاحقاً — استخدم المساعد الذكي</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
