@@ -7,10 +7,11 @@ import { SYSTEM, ANALYZE_ACTIONS, analyzePrompt, reportPrompt, researchPrompt, t
 import { docBodyHtml, exportItem, EXPORT_FORMATS, mdToHtml } from './exporters.js';
 import { saveFile, openExternal, openInApp, openAssistantWindow, copyText, readClipboard, isElectron, isNative } from './platform.js';
 import { SITES, sitePrompt } from './sites.js';
+import { cleanMarkdown, joinCont } from './textfix.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.3.2';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ============ تنبيهات ============
@@ -146,20 +147,21 @@ function resultCard(host, { title, replace = true }) {
     const btn = ev.currentTarget; btn.disabled = true;
     const st = (t) => { let s2 = el.querySelector('.live-st'); if (!s2) { s2 = document.createElement('div'); s2.className = 'live-st'; el.querySelector('.result-body').appendChild(s2); } s2.textContent = t; s2.hidden = !t; };
     st('⏳ جاري إكمال النص...');
-    let add = '\n\n';
+    let add = '';
     try {
       const tail = item.md.slice(-6000);
+      const req = item.meta?.req ? `الطلب الأصلي:\n${item.meta.req.slice(0, 120000)}\n\n===\n\n` : '';
       const r = await generate({
-        system: SYSTEM,
-        parts: ['النص التالي توقف قبل أن يكتمل. أكمله من النقطة التي توقف عندها بالضبط، بنفس اللغة والأسلوب والتنسيق (Markdown)، ولا تكرر أي شيء مكتوب، ولا تكتب أي مقدمة. إذا كان النص مكتملاً فعلاً اكتب فقط: [مكتمل]\n\n---\n' + tail],
+        system: item.meta?.system || SYSTEM,
+        parts: [req + 'هذا آخر ما كُتب من الإجابة، وقد توقف قبل أن يكتمل:\n\n---\n' + tail + '\n---\n\nأكمل الإجابة من الكلمة التي توقفت عندها بالضبط، بنفس اللغة والأسلوب والتنسيق (Markdown). لا تعِد كتابة آخر عنوان ولا آخر فقرة ولا أي شيء مكتوب أعلاه، ولا تكتب أي مقدمة. إذا كانت الإجابة مكتملة فعلاً اكتب فقط: [مكتمل]'],
         maxTokens: 16000,
-        onDelta: (d) => { add += d; docEl.innerHTML = docBodyHtml({ ...item, md: item.md + add }); },
+        onDelta: (d) => { add += d; docEl.innerHTML = docBodyHtml({ ...item, md: cleanMarkdown(joinCont(item.md, add)) }); },
         onWait: (n) => st(`⏳ المحرك المجاني: يكمل بعد ${n} ثانية...`),
       });
       const extra = r.text.trim();
       if (!extra || extra.includes('[مكتمل]')) { toast('النص مكتمل ✔', 'ok'); docEl.innerHTML = docBodyHtml(item); }
       else {
-        item.md = item.md.trimEnd() + '\n\n' + extra;
+        item.md = cleanMarkdown(joinCont(item.md, extra));
         item.title = item.title.replace(' (غير مكتمل)', '');
         await putItem(item);
         md = item.md;
@@ -181,10 +183,11 @@ function resultCard(host, { title, replace = true }) {
     },
     delta(d) {
       md += d;
-      if (!raf) raf = requestAnimationFrame(() => { raf = 0; docEl.innerHTML = mdToHtml(md); });
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; docEl.innerHTML = mdToHtml(cleanMarkdown(md)); });
     },
     finish(it) {
       cancelAnimationFrame(raf);
+      it.md = cleanMarkdown(it.md);
       item = it; md = it.md;
       docEl.innerHTML = docBodyHtml(it);
       el.querySelector('.dot').classList.remove('live');
@@ -227,10 +230,11 @@ async function runJob(host, { title, type, meta, system = SYSTEM, parts, maxToke
   const card = resultCard(host, { title });
   card.status(statusText || 'جاري الكتابة...');
   try {
-    const r = await generate({ system, parts, maxTokens, grounding, signal: card.signal, onDelta: (d) => { card.status(''); card.delta(d); }, onWait: (n) => card.status(card.md ? `⏳ النص طويل — يكمل الكتابة تلقائياً بعد ${n} ثانية...` : `المحرك المجاني: يبدأ بعد ${n} ثانية...`), onContinue: () => card.delta('\n') });
-    const md = r.text.trim();
+    const r = await generate({ system, parts, maxTokens, grounding, signal: card.signal, onDelta: (d) => { card.status(''); card.delta(d); }, onWait: (n) => card.status(card.md ? `⏳ النص طويل — يكمل الكتابة تلقائياً بعد ${n} ثانية...` : `المحرك المجاني: يبدأ بعد ${n} ثانية...`), onContinue: () => card.delta('\n\n') });
+    const md = cleanMarkdown(r.text);
     if (!md) throw new Error('لم يرجع المحرك أي نص — أعد المحاولة');
-    const item = await putItem({ id: uid(), type, title, md, sources: r.sources || [], meta });
+    const req = parts.filter((x) => typeof x === 'string').join('\n\n').slice(0, 300000);
+    const item = await putItem({ id: uid(), type, title, md, sources: r.sources || [], meta: { ...meta, req, system } });
     card.finish(item);
     return item;
   } catch (err) {
@@ -619,7 +623,7 @@ function updateKeyStatus() {
   const c = aiConfig();
   const el = $('#qkStatus');
   el.className = 'qk-status on';
-  el.textContent = c.free ? '✔ المحرك المجاني شغّال' : c.provider === 'gemini' ? '✔ Gemini مفعّل' : '✔ محرك خاص مفعّل';
+  el.textContent = c.free ? '✔ المحرك المجاني شغّال' : c.provider === 'gemini' ? '✔ Gemini مفعّل' : c.provider === 'deepseek' ? '✔ DeepSeek مفعّل' : '✔ محرك خاص مفعّل';
   $('#removeKey').classList.toggle('hidden', !!c.free);
 }
 async function activateKey(raw, statusEl) {

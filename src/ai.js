@@ -1,9 +1,11 @@
+import { joinCont } from './textfix.js';
 // الاتصال بمحرك الذكاء الاصطناعي (Gemini أو أي مزوّد متوافق مع OpenAI) مع البث المباشر
 import { getSettings } from './store.js';
 
 export const PROVIDERS = {
   free: { base: 'https://text.pollinations.ai', model: 'openai', hint: 'مجاني بالكامل بدون مفتاح — طلب واحد كل 30 ثانية تقريباً' },
   gemini: { base: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-2.5-flash', hint: 'مفتاح مجاني من aistudio.google.com/apikey' },
+  deepseek: { base: 'https://openrouter.ai/api/v1', model: 'deepseek/deepseek-chat-v3.1:free', hint: 'DeepSeek مجاناً: سوّ حساب مجاني بـ openrouter.ai وخذ مفتاح من openrouter.ai/keys والصقه هنا' },
   openrouter: { base: 'https://openrouter.ai/api/v1', model: 'deepseek/deepseek-chat-v3.1:free', hint: 'مفتاح من openrouter.ai/keys — اختر نموذجاً ينتهي بـ :free ليكون مجانياً' },
   groq: { base: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', hint: 'مفتاح مجاني من console.groq.com/keys' },
   openai: { base: 'https://api.openai.com/v1', model: 'gpt-4o-mini', hint: 'مفتاح من platform.openai.com/api-keys' },
@@ -114,13 +116,13 @@ async function geminiGenerate(cfg, opts) {
       }
       throw e;
     }
-    all += r.text; sources = sources.concat(r.sources);
+    all = joinCont(all, r.text); sources = sources.concat(r.sources);
     // يكمل تلقائياً إذا وصل الحد أو انقطع البث قبل النهاية
     const cut = r.finish === 'length' || (!r.finish && r.text.length > 200);
     if (!cut || opts.signal?.aborted) break;
     opts.onContinue?.();
     contents.push({ role: 'model', parts: [{ text: r.text }] });
-    contents.push({ role: 'user', parts: [{ text: 'أكمل الكتابة من حيث توقفت بالضبط دون تكرار أي شيء سبق كتابته ودون أي مقدمة.' }] });
+    contents.push({ role: 'user', parts: [{ text: 'توقفت قبل النهاية. أكمل الكتابة من الكلمة التي توقفت عندها بالضبط. لا تعِد كتابة آخر عنوان ولا آخر فقرة ولا أي شيء سبق كتابته، ولا تكتب أي مقدمة.' }] });
   }
   return { text: all, sources: dedupe(sources) };
 }
@@ -160,12 +162,12 @@ async function openaiGenerate(cfg, opts) {
       if (d) { text += d; opts.onDelta?.(d); }
       if (ch?.finish_reason) finish = ch.finish_reason;
     }
-    all += text;
+    all = joinCont(all, text);
     const cut = finish === 'length' || (!finish && text.length > 200);
     if (!cut || opts.signal?.aborted) break;
     opts.onContinue?.();
     messages.push({ role: 'assistant', content: text });
-    messages.push({ role: 'user', content: 'أكمل الكتابة من حيث توقفت بالضبط دون تكرار ودون مقدمة.' });
+    messages.push({ role: 'user', content: 'توقفت قبل النهاية. أكمل الكتابة من الكلمة التي توقفت عندها بالضبط. لا تعِد كتابة آخر عنوان ولا آخر فقرة ولا أي شيء سبق كتابته، ولا تكتب أي مقدمة.' });
   }
   return { text: all, sources: [] };
 }
@@ -242,12 +244,12 @@ async function freeGenerate(cfg, opts) {
       if (ch?.finish_reason) finish = ch.finish_reason;
     }
     lastFree = Date.now();
-    all += text; round++;
+    all = joinCont(all, text); round++;
     // المحرك المجاني أحياناً يقطع النص الطويل — نكمل تلقائياً
     if (finish === 'stop' || opts.signal?.aborted || !text) break;
     opts.onContinue?.();
     messages.push({ role: 'assistant', content: text });
-    messages.push({ role: 'user', content: 'أكمل الكتابة من حيث توقفت بالضبط دون تكرار ودون مقدمة.' });
+    messages.push({ role: 'user', content: 'توقفت قبل النهاية. أكمل الكتابة من الكلمة التي توقفت عندها بالضبط. لا تعِد كتابة آخر عنوان ولا آخر فقرة ولا أي شيء سبق كتابته، ولا تكتب أي مقدمة.' });
   }
   if (!all.trim()) throw new Error('المحرك المجاني مشغول حالياً — أعد المحاولة بعد دقيقة، أو فعّل Gemini من الإعدادات');
   return { text: all, sources: [] };

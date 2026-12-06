@@ -1,5 +1,5 @@
 // يعمل فقط بنسخة الويب — حفظ ملفات التطبيق لتفتح بسرعة وحتى بدون إنترنت
-const CACHE = 'ibra-jamii-v4';
+const CACHE = 'ibra-jamii-v5';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html', 'app.js', 'css/app.css', 'css/doc.css', 'img/logo.png'])).then(() => self.skipWaiting()));
 });
